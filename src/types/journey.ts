@@ -97,6 +97,7 @@ export interface Journey {
   updatedAt: string;
   status: 'draft' | 'published';
   templateId?: string;
+  mode?: 'single' | 'multi';
 }
 
 export interface JourneyTemplate {
@@ -107,6 +108,7 @@ export interface JourneyTemplate {
   industry: string;
   complexity: string;
   phases: Phase[];
+  mode?: 'single' | 'multi';
 }
 
 export interface ValidationWarning {

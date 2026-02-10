@@ -3,11 +3,24 @@ import type { Journey, JourneyTemplate } from '@/types/journey'
 export const sampleJourney: Journey = {
   id: 'journey-1',
   name: 'New Journey',
-  description: 'Start building your journey by adding phases',
+  description: 'Start building your journey by adding cards',
   status: 'draft',
+  mode: 'single',
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
-  phases: [],
+  phases: [{
+    id: 'default-phase',
+    name: 'Main',
+    description: '',
+    type: 'manual',
+    color: 'neutral',
+    icon: 'rocket',
+    order: 0,
+    cards: [],
+    completionRules: [],
+    logicRules: [],
+    visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+  }],
 };
 
 export const journeyTemplates: JourneyTemplate[] = [
@@ -18,6 +31,7 @@ export const journeyTemplates: JourneyTemplate[] = [
     useCase: 'Partner onboarding and agreement signing process',
     industry: 'Channel Sales',
     complexity: 'Moderate',
+    mode: 'multi',
     phases: [
       {
         id: 'p1', name: 'Application Submission',
@@ -79,6 +93,7 @@ export const journeyTemplates: JourneyTemplate[] = [
     useCase: 'New hire onboarding process',
     industry: 'HR',
     complexity: 'Simple',
+    mode: 'multi',
     phases: [
       {
         id: 'p1', name: 'Welcome & Documentation',
@@ -126,6 +141,7 @@ export const journeyTemplates: JourneyTemplate[] = [
     useCase: 'Escalation handling process',
     industry: 'Customer Support',
     complexity: 'Moderate',
+    mode: 'multi',
     phases: [
       {
         id: 'p1', name: 'Initial Triage',
@@ -173,6 +189,19 @@ export const journeyTemplates: JourneyTemplate[] = [
     useCase: 'Custom workflows',
     industry: 'General',
     complexity: 'N/A',
-    phases: [],
+    mode: 'single',
+    phases: [{
+      id: 'blank-phase',
+      name: 'Main',
+      description: '',
+      type: 'manual',
+      color: 'neutral',
+      icon: 'rocket',
+      order: 0,
+      cards: [],
+      completionRules: [],
+      logicRules: [],
+      visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+    }],
   },
 ];

@@ -16,6 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 interface PhaseEditorProps {
   phase: Phase | null
   selectedCardId: string | null
+  singleMode?: boolean
   onSelectCard: (id: string) => void
   onAddCard: (type: CardType) => void
   onReorderCards: (cards: Card[]) => void
@@ -186,7 +187,7 @@ function IconPicker({ value, onChange, colorInfo }: { value: string; onChange: (
   )
 }
 
-export function PhaseEditor({ phase, selectedCardId, onSelectCard, onAddCard, onReorderCards, onUpdatePhase, onDeletePhase }: PhaseEditorProps) {
+export function PhaseEditor({ phase, selectedCardId, singleMode, onSelectCard, onAddCard, onReorderCards, onUpdatePhase, onDeletePhase }: PhaseEditorProps) {
   const [addCardOpen, setAddCardOpen] = useState(false)
 
   const moveCard = useCallback((from: number, to: number) => {
@@ -215,55 +216,66 @@ export function PhaseEditor({ phase, selectedCardId, onSelectCard, onAddCard, on
   const phaseIndex = phase.order
 
   return (
-    <div className="h-full flex flex-col bg-background border-r border-border overflow-hidden">
+    <div className={`h-full flex flex-col bg-background overflow-hidden ${singleMode ? '' : 'border-r border-border'}`}>
       {/* Phase Header */}
-      <div className="px-4 py-3.5 border-b border-border flex-shrink-0 overflow-hidden">
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold border flex-shrink-0 shadow-sm"
-            style={{ backgroundColor: colorInfo.bg, color: colorInfo.text, borderColor: colorInfo.border }}
-          >
-            {phaseIndex + 1}
+      {singleMode ? (
+        <div className="px-4 py-3 border-b border-border flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[14px] font-bold tracking-tight">Cards</span>
+            <Badge variant="secondary" size="xs">{phase.cards.length}</Badge>
           </div>
-          <div className="flex-1 min-w-0 space-y-1">
-            <input
-              type="text"
-              value={phase.name}
-              onChange={e => onUpdatePhase({ name: e.target.value })}
-              className="text-[14px] font-bold w-full px-2.5 py-1 rounded-lg border border-transparent bg-transparent hover:border-border hover:bg-muted/30 focus:border-ring/50 focus:bg-background focus:ring-2 focus:ring-ring/20 outline-none transition-all tracking-tight placeholder:text-muted-foreground/40 truncate"
-              placeholder="Phase name..."
-            />
-            <input
-              type="text"
-              value={phase.description || ''}
-              onChange={e => onUpdatePhase({ description: e.target.value })}
-              className="text-[11px] text-muted-foreground w-full px-2.5 py-1 rounded-lg border border-transparent bg-transparent hover:border-border hover:bg-muted/30 focus:border-ring/50 focus:bg-background focus:ring-2 focus:ring-ring/20 outline-none transition-all placeholder:text-muted-foreground/30 truncate"
-              placeholder="Phase description..."
-            />
-          </div>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-xs" onClick={onDeletePhase} className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex-shrink-0">
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Delete phase</TooltipContent>
-          </Tooltip>
         </div>
+      ) : (
+        <div className="px-4 py-3.5 border-b border-border flex-shrink-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold border flex-shrink-0 shadow-sm"
+              style={{ backgroundColor: colorInfo.bg, color: colorInfo.text, borderColor: colorInfo.border }}
+            >
+              {phaseIndex + 1}
+            </div>
+            <div className="flex-1 min-w-0 space-y-1">
+              <input
+                type="text"
+                value={phase.name}
+                onChange={e => onUpdatePhase({ name: e.target.value })}
+                className="text-[14px] font-bold w-full px-2.5 py-1 rounded-lg border border-transparent bg-transparent hover:border-border hover:bg-muted/30 focus:border-ring/50 focus:bg-background focus:ring-2 focus:ring-ring/20 outline-none transition-all tracking-tight placeholder:text-muted-foreground/40 truncate"
+                placeholder="Phase name..."
+              />
+              <input
+                type="text"
+                value={phase.description || ''}
+                onChange={e => onUpdatePhase({ description: e.target.value })}
+                className="text-[11px] text-muted-foreground w-full px-2.5 py-1 rounded-lg border border-transparent bg-transparent hover:border-border hover:bg-muted/30 focus:border-ring/50 focus:bg-background focus:ring-2 focus:ring-ring/20 outline-none transition-all placeholder:text-muted-foreground/30 truncate"
+                placeholder="Phase description..."
+              />
+            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-xs" onClick={onDeletePhase} className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex-shrink-0">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Delete phase</TooltipContent>
+            </Tooltip>
+          </div>
 
-        {/* Color & Icon Popover Pickers */}
-        <div className="mt-3 flex items-center gap-2">
-          <ColorPicker value={phase.color} onChange={(color) => onUpdatePhase({ color: color as Phase['color'] })} />
-          <IconPicker value={phase.icon || 'clipboard'} onChange={(icon) => onUpdatePhase({ icon: icon as Phase['icon'] })} colorInfo={colorInfo} />
+          {/* Color & Icon Popover Pickers */}
+          <div className="mt-3 flex items-center gap-2">
+            <ColorPicker value={phase.color} onChange={(color) => onUpdatePhase({ color: color as Phase['color'] })} />
+            <IconPicker value={phase.icon || 'clipboard'} onChange={(icon) => onUpdatePhase({ icon: icon as Phase['icon'] })} colorInfo={colorInfo} />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Cards List */}
       <ScrollArea className="flex-1">
         <div className="px-3 py-2">
-          <div className="flex items-center justify-between px-1 mb-2">
-            <span className="text-[11px] font-semibold text-muted-foreground">{phase.cards.length} card{phase.cards.length !== 1 ? 's' : ''}</span>
-          </div>
+          {!singleMode && (
+            <div className="flex items-center justify-between px-1 mb-2">
+              <span className="text-[11px] font-semibold text-muted-foreground">{phase.cards.length} card{phase.cards.length !== 1 ? 's' : ''}</span>
+            </div>
+          )}
 
           {phase.cards.length === 0 ? (
             <div className="text-center py-10 px-4">
@@ -287,8 +299,8 @@ export function PhaseEditor({ phase, selectedCardId, onSelectCard, onAddCard, on
         </div>
       </ScrollArea>
 
-      {/* Phase Updates Editor */}
-      <PhaseUpdatesEditor phase={phase} onUpdatePhase={onUpdatePhase} />
+      {/* Phase Updates Editor (hidden in single mode) */}
+      {!singleMode && <PhaseUpdatesEditor phase={phase} onUpdatePhase={onUpdatePhase} />}
 
       {/* Add Card Button */}
       <div className="px-3 py-3 border-t border-border flex-shrink-0">

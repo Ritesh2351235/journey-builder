@@ -30,10 +30,26 @@ export default function App() {
   const [aiJourneyOpen, setAiJourneyOpen] = useState(false)
   const [savedJourneysOpen, setSavedJourneysOpen] = useState(false)
   const [warnings, setWarnings] = useState<ValidationWarning[]>([])
+  const [showModeHint, setShowModeHint] = useState(true)
   const portal = usePortalState(journey)
 
+  const isSingleMode = journey.mode !== 'multi'
   const selectedPhase = journey.phases.find(p => p.id === selectedPhaseId) || null
   const selectedCard = selectedPhase?.cards.find(c => c.id === selectedCardId) || null
+
+  // Auto-dismiss mode hint
+  useEffect(() => {
+    if (!showModeHint) return
+    const timer = setTimeout(() => setShowModeHint(false), 5000)
+    return () => clearTimeout(timer)
+  }, [showModeHint])
+
+  // Auto-select the implicit phase in single mode
+  useEffect(() => {
+    if (isSingleMode && journey.phases.length > 0 && selectedPhaseId !== journey.phases[0].id) {
+      setSelectedPhaseId(journey.phases[0].id)
+    }
+  }, [isSingleMode, journey.phases[0]?.id])
 
   // Structural fingerprint: changes when phases/cards are added/removed/reordered
   const journeyFingerprint = useMemo(() =>
@@ -66,6 +82,32 @@ export default function App() {
     portal.reinitialize(journey)
   }, [journeyFingerprint])
 
+  // Mode switching
+  const handleModeSwitch = (mode: 'single' | 'multi') => {
+    if ((mode === 'single') === isSingleMode) return
+    if (mode === 'single') {
+      const keepPhase = selectedPhaseId
+        ? journey.phases.find(p => p.id === selectedPhaseId) || journey.phases[0]
+        : journey.phases[0]
+      if (keepPhase) {
+        setJourney(j => ({ ...j, mode: 'single', phases: [{ ...keepPhase, order: 0 }], updatedAt: new Date().toISOString() }))
+        setSelectedPhaseId(keepPhase.id)
+      } else {
+        const newPhase: Phase = {
+          id: generateId(), name: 'Main', description: '',
+          type: 'manual', color: 'neutral', icon: 'rocket', order: 0,
+          cards: [], completionRules: [], logicRules: [],
+          visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        }
+        setJourney(j => ({ ...j, mode: 'single', phases: [newPhase], updatedAt: new Date().toISOString() }))
+        setSelectedPhaseId(newPhase.id)
+      }
+      setSelectedCardId(null)
+    } else {
+      setJourney(j => ({ ...j, mode: 'multi', updatedAt: new Date().toISOString() }))
+    }
+  }
+
   // Journey operations
   const handleAddPhase = () => {
     const newPhase: Phase = {
@@ -92,7 +134,7 @@ export default function App() {
   }
 
   const handleDeletePhase = () => {
-    if (!selectedPhaseId) return
+    if (!selectedPhaseId || isSingleMode) return
     setJourney(j => ({
       ...j,
       phases: j.phases.filter(p => p.id !== selectedPhaseId).map((p, i) => ({ ...p, order: i })),
@@ -157,6 +199,7 @@ export default function App() {
     const newJourney: Journey = {
       id: generateId(), name: template.name, description: template.description,
       status: 'draft', templateId: template.id,
+      mode: template.mode || (template.phases.length <= 1 ? 'single' : 'multi'),
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       phases: template.phases.map((phase, i) => ({
         ...phase, id: generateId(), order: i,
@@ -164,6 +207,16 @@ export default function App() {
         completionRules: (phase.completionRules || []).map(r => ({ ...r, id: generateId() })),
         logicRules: (phase.logicRules || []).map(r => ({ ...r, id: generateId() })),
       })),
+    }
+    if (newJourney.phases.length === 0) {
+      const defaultPhase: Phase = {
+        id: generateId(), name: 'Main', description: '',
+        type: 'manual', color: 'neutral', icon: 'rocket', order: 0,
+        cards: [], completionRules: [], logicRules: [],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+      }
+      newJourney.phases = [defaultPhase]
+      newJourney.mode = 'single'
     }
     setJourney(newJourney)
     setSelectedPhaseId(newJourney.phases[0]?.id || null)
@@ -174,6 +227,7 @@ export default function App() {
     const newJourney: Journey = {
       id: generateId(), name: partial.name || 'AI Generated Journey',
       description: partial.description || '', status: 'draft',
+      mode: (partial.phases?.length || 0) <= 1 ? 'single' : 'multi',
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       phases: partial.phases || [],
     }
@@ -205,7 +259,8 @@ export default function App() {
     setJourney(j => ({ ...j, status: 'published', updatedAt: new Date().toISOString() }))
   }
 
-  const handleLoadJourney = (j: Journey) => {
+  const handleLoadJourney = (loaded: Journey) => {
+    const j = { ...loaded, mode: loaded.mode || (loaded.phases.length <= 1 ? 'single' : 'multi') as Journey['mode'] }
     setJourney(j)
     setSelectedPhaseId(j.phases[0]?.id || null)
     setSelectedCardId(null)
@@ -293,6 +348,46 @@ export default function App() {
               className="text-[15px] font-bold bg-transparent border-none outline-none flex-1 min-w-0 tracking-tight placeholder:text-muted-foreground/40"
               placeholder="Journey name..."
             />
+
+            {/* Mode Toggle */}
+            <div className="relative flex-shrink-0">
+              <div className={`flex items-center bg-muted rounded-lg p-0.5 ${showModeHint ? 'ring-2 ring-primary/30 ring-offset-1' : ''} transition-all`}>
+                <button
+                  onClick={() => { handleModeSwitch('single'); setShowModeHint(false) }}
+                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all ${
+                    isSingleMode
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Single Phase
+                </button>
+                <button
+                  onClick={() => { handleModeSwitch('multi'); setShowModeHint(false) }}
+                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all ${
+                    !isSingleMode
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Multi Phase
+                </button>
+              </div>
+
+              {/* First-load hint */}
+              {showModeHint && (
+                <div
+                  className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 animate-in fade-in slide-in-from-top-1 duration-300"
+                  onClick={() => setShowModeHint(false)}
+                >
+                  <div className="relative bg-foreground text-background rounded-lg px-3 py-1.5 text-[11px] font-medium whitespace-nowrap shadow-lg cursor-pointer">
+                    <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-foreground rotate-45 rounded-sm" />
+                    You're in Single Phase mode — toggle to add multiple phases
+                  </div>
+                </div>
+              )}
+            </div>
+
             <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">
               {formatRelativeTime(journey.updatedAt)}
             </span>
@@ -302,23 +397,26 @@ export default function App() {
           <div className="flex-1 flex min-h-0 overflow-hidden">
             {/* Builder Section */}
             <div className="flex-1 flex min-h-0 min-w-0 h-full overflow-hidden">
-              {/* Left Pane - Phase Timeline */}
-              <div className="w-[260px] flex-shrink-0 h-full overflow-hidden">
-                <PhaseTimeline
-                  phases={journey.phases}
-                  selectedPhaseId={selectedPhaseId}
-                  onSelectPhase={(id) => { setSelectedPhaseId(id); setSelectedCardId(null) }}
-                  onReorderPhases={handleReorderPhases}
-                  onAddPhase={handleAddPhase}
-                  onOpenAiJourney={() => setAiJourneyOpen(true)}
-                />
-              </div>
+              {/* Left Pane - Phase Timeline (hidden in single mode) */}
+              {!isSingleMode && (
+                <div className="w-[260px] flex-shrink-0 h-full overflow-hidden">
+                  <PhaseTimeline
+                    phases={journey.phases}
+                    selectedPhaseId={selectedPhaseId}
+                    onSelectPhase={(id) => { setSelectedPhaseId(id); setSelectedCardId(null) }}
+                    onReorderPhases={handleReorderPhases}
+                    onAddPhase={handleAddPhase}
+                    onOpenAiJourney={() => setAiJourneyOpen(true)}
+                  />
+                </div>
+              )}
 
               {/* Center Pane - Phase Editor */}
               <div className="flex-1 min-w-0 h-full overflow-hidden">
                 <PhaseEditor
                   phase={selectedPhase}
                   selectedCardId={selectedCardId}
+                  singleMode={isSingleMode}
                   onSelectCard={setSelectedCardId}
                   onAddCard={handleAddCard}
                   onReorderCards={handleReorderCards}
@@ -344,7 +442,7 @@ export default function App() {
             {/* Portal Section */}
             {portalVisible && (
               <div className="w-[360px] flex-shrink h-full border-l border-border overflow-hidden" style={{ minWidth: 280 }}>
-                <PortalPreview journey={journey} portal={portal} />
+                <PortalPreview journey={journey} portal={portal} singleMode={isSingleMode} />
               </div>
             )}
           </div>

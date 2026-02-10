@@ -12,9 +12,10 @@ import type { usePortalState } from '@/hooks/usePortalState'
 interface PortalPreviewProps {
   journey: Journey
   portal: ReturnType<typeof usePortalState>
+  singleMode?: boolean
 }
 
-export function PortalPreview({ journey, portal }: PortalPreviewProps) {
+export function PortalPreview({ journey, portal, singleMode }: PortalPreviewProps) {
   const visiblePhases = portal.getVisiblePhases()
 
   return (
@@ -41,9 +42,9 @@ export function PortalPreview({ journey, portal }: PortalPreviewProps) {
             {visiblePhases.length === 0 ? (
               <EmptyState />
             ) : portal.journeyCompleted ? (
-              <CompletedState journey={journey} onReset={portal.reset} />
+              <CompletedState journey={journey} onReset={portal.reset} singleMode={singleMode} />
             ) : (
-              <PortalContent journey={journey} portal={portal} visiblePhases={visiblePhases} />
+              <PortalContent journey={journey} portal={portal} visiblePhases={visiblePhases} singleMode={singleMode} />
             )}
           </div>
         </div>
@@ -79,7 +80,7 @@ function EmptyState() {
 }
 
 /* --- Completed State --- */
-function CompletedState({ journey, onReset }: { journey: Journey; onReset: () => void }) {
+function CompletedState({ journey, onReset, singleMode }: { journey: Journey; onReset: () => void; singleMode?: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center text-center px-6 h-full">
       <div className="mb-5">
@@ -90,7 +91,7 @@ function CompletedState({ journey, onReset }: { journey: Journey; onReset: () =>
       <p className="text-[17px] font-extrabold text-foreground tracking-tight">{journey.name}</p>
       <p className="text-[11px] text-emerald-600 font-semibold mt-1">Completed</p>
       <p className="text-[12px] text-muted-foreground mt-2 max-w-[220px] leading-relaxed">
-        You've completed all phases of this journey.
+        {singleMode ? "You've completed all tasks in this journey." : "You've completed all phases of this journey."}
       </p>
       <button
         onClick={onReset}
@@ -104,10 +105,11 @@ function CompletedState({ journey, onReset }: { journey: Journey; onReset: () =>
 }
 
 /* --- Main Portal Content --- */
-function PortalContent({ journey, portal, visiblePhases }: {
+function PortalContent({ journey, portal, visiblePhases, singleMode }: {
   journey: Journey
   portal: ReturnType<typeof usePortalState>
   visiblePhases: ReturnType<typeof portal.getVisiblePhases>
+  singleMode?: boolean
 }) {
   const activePhase = journey.phases.find(p => p.id === portal.activePhaseId)
   const activeCards = activePhase ? portal.getVisibleCards(activePhase) : []
@@ -125,7 +127,9 @@ function PortalContent({ journey, portal, visiblePhases }: {
       {/* Header Section */}
       <div className="px-5 pt-4 pb-3">
         <h2 className="text-[16px] font-extrabold tracking-tight text-foreground leading-tight">{journey.name}</h2>
-        <p className="text-[11px] text-muted-foreground mt-1">{visiblePhases.length} phase{visiblePhases.length !== 1 ? 's' : ''}</p>
+        {!singleMode && (
+          <p className="text-[11px] text-muted-foreground mt-1">{visiblePhases.length} phase{visiblePhases.length !== 1 ? 's' : ''}</p>
+        )}
 
         {/* Overall Progress */}
         <div className="mt-3 flex items-center gap-2.5">
@@ -140,106 +144,110 @@ function PortalContent({ journey, portal, visiblePhases }: {
         </div>
       </div>
 
-      {/* Phase Stepper */}
-      <div className="px-3 py-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="flex items-center gap-1">
-          {visiblePhases.map((phase, i) => {
-            const ps = portal.phaseStates[phase.id] || { status: 'pending', progress: 0 }
-            const isActive = phase.id === portal.activePhaseId
-            const isCompleted = ps.status === 'completed'
-            const isPending = ps.status === 'pending'
-            const colorInfo = getPhaseColorInfo(phase.color)
+      {/* Phase Stepper (hidden in single mode) */}
+      {!singleMode && (
+        <div className="px-3 py-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+          <div className="flex items-center gap-1">
+            {visiblePhases.map((phase, i) => {
+              const ps = portal.phaseStates[phase.id] || { status: 'pending', progress: 0 }
+              const isActive = phase.id === portal.activePhaseId
+              const isCompleted = ps.status === 'completed'
+              const isPending = ps.status === 'pending'
+              const colorInfo = getPhaseColorInfo(phase.color)
 
-            return (
-              <button
-                key={phase.id}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all whitespace-nowrap flex-shrink-0 ${
-                  isActive
-                    ? 'shadow-sm'
-                    : isCompleted
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'text-muted-foreground'
-                } ${isPending ? 'opacity-40 cursor-default' : 'cursor-pointer hover:opacity-80'}`}
-                style={isActive ? {
-                  backgroundColor: colorInfo.bg,
-                  color: colorInfo.text,
-                  boxShadow: `0 1px 3px ${colorInfo.dot}25`,
-                } : undefined}
-                onClick={() => !isPending && portal.navigateToPhase(phase.id)}
-              >
-                {isCompleted ? (
-                  <Check className="w-3 h-3 text-emerald-500" strokeWidth={3} />
-                ) : (
-                  <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-bold border"
-                    style={isActive ? { borderColor: colorInfo.dot, color: colorInfo.text } : { borderColor: 'currentColor' }}
-                  >
-                    {i + 1}
-                  </span>
-                )}
-                {phase.name}
-              </button>
-            )
-          })}
+              return (
+                <button
+                  key={phase.id}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-semibold transition-all whitespace-nowrap flex-shrink-0 ${
+                    isActive
+                      ? 'shadow-sm'
+                      : isCompleted
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'text-muted-foreground'
+                  } ${isPending ? 'opacity-40 cursor-default' : 'cursor-pointer hover:opacity-80'}`}
+                  style={isActive ? {
+                    backgroundColor: colorInfo.bg,
+                    color: colorInfo.text,
+                    boxShadow: `0 1px 3px ${colorInfo.dot}25`,
+                  } : undefined}
+                  onClick={() => !isPending && portal.navigateToPhase(phase.id)}
+                >
+                  {isCompleted ? (
+                    <Check className="w-3 h-3 text-emerald-500" strokeWidth={3} />
+                  ) : (
+                    <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-bold border"
+                      style={isActive ? { borderColor: colorInfo.dot, color: colorInfo.text } : { borderColor: 'currentColor' }}
+                    >
+                      {i + 1}
+                    </span>
+                  )}
+                  {phase.name}
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Divider */}
-      <div className="mx-5 h-px bg-border" />
+      {/* Divider (hidden in single mode) */}
+      {!singleMode && <div className="mx-5 h-px bg-border" />}
 
       {/* Active Phase Content */}
       {activePhase && activeColorInfo && (
         <div className="flex-1 flex flex-col">
-          {/* Phase Header */}
-          <div className="mx-4 mt-4 rounded-xl overflow-hidden" style={{ backgroundColor: activeColorInfo.bg }}>
-            <div className="px-4 py-3.5">
-              <div className="flex items-center gap-2 mb-1.5">
-                {(() => {
-                  const PhaseIcon = getPhaseIconComponent(activePhase.icon)
-                  return (
-                    <div
-                      className="w-6 h-6 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: `${activeColorInfo.dot}20`, color: activeColorInfo.text }}
-                    >
-                      <PhaseIcon className="w-3.5 h-3.5" />
-                    </div>
-                  )
-                })()}
-                <h3 className="text-[13px] font-extrabold tracking-tight" style={{ color: activeColorInfo.text }}>
-                  {activePhase.name}
-                </h3>
-              </div>
-              {activePhase.description && (
-                <p className="text-[11px] leading-relaxed opacity-75" style={{ color: activeColorInfo.text }}>
-                  {activePhase.description}
-                </p>
-              )}
-              {/* Phase progress */}
-              <div className="flex items-center gap-2 mt-2.5">
-                <div className="flex-1 h-[4px] rounded-full overflow-hidden" style={{ backgroundColor: `${activeColorInfo.dot}20` }}>
-                  <div
-                    className="h-full rounded-full transition-all duration-500 ease-out"
-                    style={{
-                      width: `${portal.getPhaseProgress(activePhase.id)}%`,
-                      backgroundColor: activeColorInfo.dot,
-                    }}
-                  />
+          {/* Phase Header (hidden in single mode) */}
+          {!singleMode && (
+            <div className="mx-4 mt-4 rounded-xl overflow-hidden" style={{ backgroundColor: activeColorInfo.bg }}>
+              <div className="px-4 py-3.5">
+                <div className="flex items-center gap-2 mb-1.5">
+                  {(() => {
+                    const PhaseIcon = getPhaseIconComponent(activePhase.icon)
+                    return (
+                      <div
+                        className="w-6 h-6 rounded-lg flex items-center justify-center"
+                        style={{ backgroundColor: `${activeColorInfo.dot}20`, color: activeColorInfo.text }}
+                      >
+                        <PhaseIcon className="w-3.5 h-3.5" />
+                      </div>
+                    )
+                  })()}
+                  <h3 className="text-[13px] font-extrabold tracking-tight" style={{ color: activeColorInfo.text }}>
+                    {activePhase.name}
+                  </h3>
                 </div>
-                <span className="text-[10px] font-bold tabular-nums" style={{ color: activeColorInfo.text }}>
-                  {activeCards.filter(c => portal.cardStates[c.id]?.status === 'completed').length}/{activeCards.length}
-                </span>
+                {activePhase.description && (
+                  <p className="text-[11px] leading-relaxed opacity-75" style={{ color: activeColorInfo.text }}>
+                    {activePhase.description}
+                  </p>
+                )}
+                {/* Phase progress */}
+                <div className="flex items-center gap-2 mt-2.5">
+                  <div className="flex-1 h-[4px] rounded-full overflow-hidden" style={{ backgroundColor: `${activeColorInfo.dot}20` }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-500 ease-out"
+                      style={{
+                        width: `${portal.getPhaseProgress(activePhase.id)}%`,
+                        backgroundColor: activeColorInfo.dot,
+                      }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-bold tabular-nums" style={{ color: activeColorInfo.text }}>
+                    {activeCards.filter(c => portal.cardStates[c.id]?.status === 'completed').length}/{activeCards.length}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Cards */}
-          <div className="px-4 py-3 flex flex-col gap-2">
+          <div className={`px-4 py-3 flex flex-col gap-2 ${singleMode ? 'mt-1' : ''}`}>
             {activeCards.map(card => (
               <PortalCard key={card.id} card={card} portal={portal} phaseColor={activeColorInfo} />
             ))}
           </div>
 
-          {/* Navigation */}
-          <PhaseNav portal={portal} visiblePhases={visiblePhases} />
+          {/* Navigation (hidden in single mode) */}
+          {!singleMode && <PhaseNav portal={portal} visiblePhases={visiblePhases} />}
         </div>
       )}
     </div>
