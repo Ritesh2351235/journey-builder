@@ -1,7 +1,11 @@
 import { useState } from 'react'
-import { X, Sparkles, Zap } from 'lucide-react'
+import { Sparkles, Zap } from 'lucide-react'
 import type { Journey, Phase } from '@/types/journey'
 import { generateId } from '@/lib/utils'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
 
 const EXAMPLES = [
   'Create an employee onboarding journey with document collection, IT setup, training modules, and manager approval',
@@ -18,8 +22,6 @@ interface AiJourneyModalProps {
 export function AiJourneyModal({ open, onClose, onGenerate }: AiJourneyModalProps) {
   const [prompt, setPrompt] = useState('');
   const [generating, setGenerating] = useState(false);
-
-  if (!open) return null;
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
@@ -109,50 +111,53 @@ export function AiJourneyModal({ open, onClose, onGenerate }: AiJourneyModalProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
-      <div className="bg-background rounded-xl shadow-xl w-[500px] overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+    <Dialog open={open} onOpenChange={open => { if (!open) { onClose(); setPrompt(''); setGenerating(false); } }}>
+      <DialogContent className="max-w-[500px]">
+        <DialogHeader>
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-purple-600" />
-            <h3 className="text-[15px] font-semibold">AI Journey Builder</h3>
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 text-white" />
+            </div>
+            <div>
+              <DialogTitle>AI Journey Builder</DialogTitle>
+              <DialogDescription>Describe your journey and we'll generate it</DialogDescription>
+            </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-md hover:bg-accent transition-colors">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        </DialogHeader>
 
         <div className="p-5 space-y-4">
-          <div>
-            <label className="text-[12px] font-medium text-muted-foreground block mb-1.5">Describe your journey</label>
-            <textarea
+          <div className="space-y-1.5">
+            <Label>Describe your journey</Label>
+            <Textarea
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2.5 text-[13px] border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-400 resize-none"
               placeholder="Describe what kind of journey you want to create..."
+              className="focus:ring-violet-200 focus:border-violet-400"
             />
           </div>
 
           <div>
-            <p className="text-[11px] font-medium text-muted-foreground mb-2">Examples:</p>
+            <p className="text-[11px] font-semibold text-muted-foreground mb-2">Examples</p>
             <div className="space-y-1.5">
               {EXAMPLES.map((ex, i) => (
                 <button
                   key={i}
                   onClick={() => setPrompt(ex)}
-                  className="w-full text-left flex items-start gap-2 p-2 rounded-md text-[11px] text-muted-foreground hover:bg-accent transition-colors"
+                  className="w-full text-left flex items-start gap-2 p-2.5 rounded-lg text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground transition-all border border-transparent hover:border-border/50"
                 >
-                  <Zap className="w-3 h-3 flex-shrink-0 mt-0.5 text-purple-500" />
-                  <span>{ex}</span>
+                  <Zap className="w-3 h-3 flex-shrink-0 mt-0.5 text-violet-500" />
+                  <span className="leading-relaxed">{ex}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <button
+          <Button
+            variant="gradient"
+            className="w-full"
             onClick={handleGenerate}
             disabled={!prompt.trim() || generating}
-            className="w-full py-2.5 text-[13px] font-medium bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-md hover:from-purple-700 hover:to-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {generating ? (
               <>
@@ -165,10 +170,10 @@ export function AiJourneyModal({ open, onClose, onGenerate }: AiJourneyModalProp
                 Generate Journey
               </>
             )}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

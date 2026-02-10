@@ -1,9 +1,9 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import { DndProvider } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import {
-  Play, Save, BookOpen, Eye, EyeOff, FileDown, FolderOpen,
-  AlertCircle, Smartphone, PanelRightClose, PanelRightOpen, Settings2,
+  Play, Save, BookOpen, FileDown, FolderOpen,
+  AlertCircle, Smartphone, ChevronRight,
 } from 'lucide-react'
 import type { Journey, Phase, Card, CardType, JourneyTemplate, ValidationWarning } from '@/types/journey'
 import { sampleJourney, journeyTemplates } from '@/data/sample-journeys'
@@ -16,6 +16,10 @@ import { PortalPreview } from '@/components/PortalPreview'
 import { TemplateLibrary } from '@/components/TemplateLibrary'
 import { AiJourneyModal } from '@/components/AiJourneyModal'
 import { SavedJourneysModal } from '@/components/SavedJourneysModal'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Separator } from '@/components/ui/separator'
 
 export default function App() {
   const [journey, setJourney] = useState<Journey>(sampleJourney)
@@ -26,13 +30,16 @@ export default function App() {
   const [aiJourneyOpen, setAiJourneyOpen] = useState(false)
   const [savedJourneysOpen, setSavedJourneysOpen] = useState(false)
   const [warnings, setWarnings] = useState<ValidationWarning[]>([])
-  const [builderWidth, setBuilderWidth] = useState(65) // percentage
-
   const portal = usePortalState(journey)
-  const dividerRef = useRef<HTMLDivElement>(null)
 
   const selectedPhase = journey.phases.find(p => p.id === selectedPhaseId) || null
   const selectedCard = selectedPhase?.cards.find(c => c.id === selectedCardId) || null
+
+  // Structural fingerprint: changes when phases/cards are added/removed/reordered
+  const journeyFingerprint = useMemo(() =>
+    JSON.stringify(journey.phases.map(p => [p.id, p.cards.map(c => c.id), p.visibility?.visibleTo])),
+    [journey.phases]
+  )
 
   // Validate journey
   useEffect(() => {
@@ -54,36 +61,10 @@ export default function App() {
     setWarnings(w)
   }, [journey])
 
-  // Reinitialize portal when journey changes
+  // Reinitialize portal when journey STRUCTURE changes (add/remove/reorder phases/cards)
   useEffect(() => {
     portal.reinitialize(journey)
-  }, [journey.phases.length, journey.id])
-
-  // Split divider drag handler
-  const handleDividerDrag = useCallback((e: React.MouseEvent) => {
-    e.preventDefault()
-    const startX = e.clientX
-    const startWidth = builderWidth
-
-    const onMove = (moveEvent: MouseEvent) => {
-      const dx = moveEvent.clientX - startX
-      const containerWidth = document.body.clientWidth
-      const newWidth = startWidth + (dx / containerWidth) * 100
-      setBuilderWidth(Math.max(40, Math.min(80, newWidth)))
-    }
-
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove)
-      document.removeEventListener('mouseup', onUp)
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    }
-
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
-    document.addEventListener('mousemove', onMove)
-    document.addEventListener('mouseup', onUp)
-  }, [builderWidth])
+  }, [journeyFingerprint])
 
   // Journey operations
   const handleAddPhase = () => {
@@ -174,17 +155,11 @@ export default function App() {
 
   const handleSelectTemplate = (template: JourneyTemplate) => {
     const newJourney: Journey = {
-      id: generateId(),
-      name: template.name,
-      description: template.description,
-      status: 'draft',
-      templateId: template.id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      id: generateId(), name: template.name, description: template.description,
+      status: 'draft', templateId: template.id,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       phases: template.phases.map((phase, i) => ({
-        ...phase,
-        id: generateId(),
-        order: i,
+        ...phase, id: generateId(), order: i,
         cards: phase.cards.map(card => ({ ...card, id: generateId() })),
         completionRules: (phase.completionRules || []).map(r => ({ ...r, id: generateId() })),
         logicRules: (phase.logicRules || []).map(r => ({ ...r, id: generateId() })),
@@ -197,12 +172,9 @@ export default function App() {
 
   const handleAiGenerate = (partial: Partial<Journey>) => {
     const newJourney: Journey = {
-      id: generateId(),
-      name: partial.name || 'AI Generated Journey',
-      description: partial.description || '',
-      status: 'draft',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      id: generateId(), name: partial.name || 'AI Generated Journey',
+      description: partial.description || '', status: 'draft',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       phases: partial.phases || [],
     }
     setJourney(newJourney)
@@ -244,165 +216,158 @@ export default function App() {
 
   return (
     <DndProvider backend={HTML5Backend}>
-      <div className="h-screen flex flex-col bg-background overflow-hidden">
-        {/* Top Bar */}
-        <div className="border-b border-border bg-card shadow-sm flex-shrink-0">
-          <div className="flex items-center justify-between px-4 py-2.5">
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-semibold text-[14px]">Journey Builder</h1>
-              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
-                journey.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
-              }`}>
-                {journey.status === 'draft' ? 'EAP' : 'Published'}
-              </span>
-              {journey.templateId && (
-                <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">From Template</span>
-              )}
-            </div>
+      <TooltipProvider delayDuration={300}>
+        <div className="h-screen flex flex-col bg-background overflow-hidden">
+          {/* Top Bar */}
+          <header className="border-b border-border glass flex-shrink-0 z-10">
+            <div className="flex items-center justify-between px-4 h-12">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-md bg-primary flex items-center justify-center">
+                    <ChevronRight className="w-3.5 h-3.5 text-primary-foreground" strokeWidth={3} />
+                  </div>
+                  <h1 className="font-bold text-[14px] tracking-tight">Journey Builder</h1>
+                </div>
+                <Badge variant={journey.status === 'published' ? 'success' : 'warning'} size="sm">
+                  {journey.status === 'draft' ? 'EAP' : 'Published'}
+                </Badge>
+                {journey.templateId && (
+                  <Badge variant="outline" size="xs">From Template</Badge>
+                )}
+              </div>
 
-            <div className="flex items-center gap-1.5">
-              {/* Validation */}
-              {(errorCount > 0 || warningCount > 0) && (
-                <div className="flex items-center gap-1 mr-2">
-                  {errorCount > 0 && (
-                    <span className="flex items-center gap-1 text-[10px] font-medium bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
-                      <AlertCircle className="w-3 h-3" />{errorCount}
-                    </span>
-                  )}
-                  {warningCount > 0 && (
-                    <span className="flex items-center gap-1 text-[10px] font-medium bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
-                      <AlertCircle className="w-3 h-3" />{warningCount}
-                    </span>
-                  )}
+              <div className="flex items-center gap-1.5">
+                {/* Validation */}
+                {(errorCount > 0 || warningCount > 0) && (
+                  <div className="flex items-center gap-1 mr-1">
+                    {errorCount > 0 && (
+                      <Badge variant="destructive" size="sm">
+                        <AlertCircle className="w-3 h-3 mr-1" />{errorCount}
+                      </Badge>
+                    )}
+                    {warningCount > 0 && (
+                      <Badge variant="warning" size="sm">
+                        <AlertCircle className="w-3 h-3 mr-1" />{warningCount}
+                      </Badge>
+                    )}
+                  </div>
+                )}
+
+                <Separator orientation="vertical" className="h-5 mx-1" />
+
+                <ToolbarButton icon={BookOpen} label="Templates" onClick={() => setTemplateLibraryOpen(true)} />
+                <ToolbarButton icon={FileDown} label="Export" onClick={handleExport} />
+                <ToolbarButton icon={FolderOpen} label="Open" onClick={() => setSavedJourneysOpen(true)} />
+                <ToolbarButton icon={Save} label="Save" onClick={handleSave} />
+
+                <Separator orientation="vertical" className="h-5 mx-1" />
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant={portalVisible ? 'default' : 'outline'}
+                      size="xs"
+                      onClick={() => setPortalVisible(!portalVisible)}
+                    >
+                      <Smartphone className="w-3.5 h-3.5" />
+                      Preview
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Toggle preview</TooltipContent>
+                </Tooltip>
+
+                <Button size="xs" onClick={handlePublish} disabled={errorCount > 0}>
+                  <Play className="w-3.5 h-3.5" />
+                  Publish
+                </Button>
+              </div>
+            </div>
+          </header>
+
+          {/* Journey Name Bar */}
+          <div className="border-b border-border bg-card px-4 py-2 flex items-center gap-3 flex-shrink-0">
+            <input
+              type="text"
+              value={journey.name}
+              onChange={e => setJourney(j => ({ ...j, name: e.target.value, updatedAt: new Date().toISOString() }))}
+              className="text-[15px] font-bold bg-transparent border-none outline-none flex-1 min-w-0 tracking-tight placeholder:text-muted-foreground/40"
+              placeholder="Journey name..."
+            />
+            <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">
+              {formatRelativeTime(journey.updatedAt)}
+            </span>
+          </div>
+
+          {/* Main Content: Builder + Portal */}
+          <div className="flex-1 flex min-h-0 overflow-hidden">
+            {/* Builder Section */}
+            <div className="flex-1 flex min-h-0 min-w-0 h-full overflow-hidden">
+              {/* Left Pane - Phase Timeline */}
+              <div className="w-[260px] flex-shrink-0 h-full overflow-hidden">
+                <PhaseTimeline
+                  phases={journey.phases}
+                  selectedPhaseId={selectedPhaseId}
+                  onSelectPhase={(id) => { setSelectedPhaseId(id); setSelectedCardId(null) }}
+                  onReorderPhases={handleReorderPhases}
+                  onAddPhase={handleAddPhase}
+                  onOpenAiJourney={() => setAiJourneyOpen(true)}
+                />
+              </div>
+
+              {/* Center Pane - Phase Editor */}
+              <div className="flex-1 min-w-0 h-full overflow-hidden">
+                <PhaseEditor
+                  phase={selectedPhase}
+                  selectedCardId={selectedCardId}
+                  onSelectCard={setSelectedCardId}
+                  onAddCard={handleAddCard}
+                  onReorderCards={handleReorderCards}
+                  onUpdatePhase={handleUpdatePhase}
+                  onDeletePhase={handleDeletePhase}
+                />
+              </div>
+
+              {/* Right Pane - Card Editor */}
+              {selectedCard && (
+                <div className="w-72 flex-shrink-0 h-full border-l border-border bg-background overflow-hidden">
+                  <CardEditor
+                    card={selectedCard}
+                    phase={selectedPhase}
+                    onUpdateCard={handleUpdateCard}
+                    onDeleteCard={handleDeleteCard}
+                    onClose={() => setSelectedCardId(null)}
+                  />
                 </div>
               )}
-
-              <div className="w-px h-5 bg-border mx-1" />
-
-              <ToolbarButton icon={BookOpen} label="Templates" onClick={() => setTemplateLibraryOpen(true)} />
-              <ToolbarButton icon={FileDown} label="Export" onClick={handleExport} />
-              <ToolbarButton icon={FolderOpen} label="Open" onClick={() => setSavedJourneysOpen(true)} />
-              <ToolbarButton icon={Save} label="Save" onClick={handleSave} />
-
-              <div className="w-px h-5 bg-border mx-1" />
-
-              {/* Portal Toggle */}
-              <button
-                onClick={() => setPortalVisible(!portalVisible)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md border transition-all ${
-                  portalVisible ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-accent'
-                }`}
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                Portal
-              </button>
-
-              <button
-                onClick={handlePublish}
-                disabled={errorCount > 0}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Play className="w-3.5 h-3.5" />
-                Publish
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Journey Name Bar */}
-        <div className="border-b border-border bg-card px-4 py-2 flex items-center gap-3 flex-shrink-0">
-          <input
-            type="text"
-            value={journey.name}
-            onChange={e => setJourney(j => ({ ...j, name: e.target.value, updatedAt: new Date().toISOString() }))}
-            className="text-[15px] font-semibold bg-transparent border-none outline-none flex-1 min-w-0"
-            placeholder="Journey name..."
-          />
-          <span className="text-[11px] text-muted-foreground flex-shrink-0">
-            {formatRelativeTime(journey.updatedAt)}
-          </span>
-        </div>
-
-        {/* Main Content: Builder + Portal */}
-        <div className="flex-1 flex min-h-0">
-          {/* Builder Section */}
-          <div className="flex min-h-0 h-full" style={{ width: portalVisible ? `${builderWidth}%` : '100%' }}>
-            {/* Left Pane - Phase Timeline */}
-            <div className="w-72 flex-shrink-0 h-full">
-              <PhaseTimeline
-                phases={journey.phases}
-                selectedPhaseId={selectedPhaseId}
-                onSelectPhase={(id) => { setSelectedPhaseId(id); setSelectedCardId(null); }}
-                onReorderPhases={handleReorderPhases}
-                onAddPhase={handleAddPhase}
-                onOpenAiJourney={() => setAiJourneyOpen(true)}
-              />
             </div>
 
-            {/* Center Pane - Phase Editor */}
-            <div className="flex-1 min-w-0 h-full">
-              <PhaseEditor
-                phase={selectedPhase}
-                selectedCardId={selectedCardId}
-                onSelectCard={setSelectedCardId}
-                onAddCard={handleAddCard}
-                onReorderCards={handleReorderCards}
-                onUpdatePhase={handleUpdatePhase}
-                onDeletePhase={handleDeletePhase}
-              />
-            </div>
-
-            {/* Right Pane - Card Editor */}
-            {selectedCard && (
-              <div className="w-80 flex-shrink-0 h-full border-l border-border bg-background">
-                <CardEditor
-                  card={selectedCard}
-                  phase={selectedPhase}
-                  onUpdateCard={handleUpdateCard}
-                  onDeleteCard={handleDeleteCard}
-                  onClose={() => setSelectedCardId(null)}
-                />
+            {/* Portal Section */}
+            {portalVisible && (
+              <div className="w-[360px] flex-shrink h-full border-l border-border overflow-hidden" style={{ minWidth: 280 }}>
+                <PortalPreview journey={journey} portal={portal} />
               </div>
             )}
           </div>
 
-          {/* Split Divider */}
-          {portalVisible && (
-            <div
-              ref={dividerRef}
-              className="w-1.5 bg-border hover:bg-primary/30 cursor-col-resize transition-colors flex-shrink-0 relative group"
-              onMouseDown={handleDividerDrag}
-            >
-              <div className="absolute inset-y-0 -left-1 -right-1" />
-              <div className="absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 w-1 h-8 rounded-full bg-muted-foreground/20 group-hover:bg-primary/50 transition-colors" />
-            </div>
-          )}
-
-          {/* Portal Section */}
-          {portalVisible && (
-            <div className="flex-1 min-w-0 h-full">
-              <PortalPreview journey={journey} portal={portal} />
-            </div>
-          )}
+          {/* Modals */}
+          <TemplateLibrary open={templateLibraryOpen} onClose={() => setTemplateLibraryOpen(false)} onSelectTemplate={handleSelectTemplate} />
+          <AiJourneyModal open={aiJourneyOpen} onClose={() => setAiJourneyOpen(false)} onGenerate={handleAiGenerate} />
+          <SavedJourneysModal open={savedJourneysOpen} onClose={() => setSavedJourneysOpen(false)} onLoadJourney={handleLoadJourney} />
         </div>
-
-        {/* Modals */}
-        <TemplateLibrary open={templateLibraryOpen} onClose={() => setTemplateLibraryOpen(false)} onSelectTemplate={handleSelectTemplate} />
-        <AiJourneyModal open={aiJourneyOpen} onClose={() => setAiJourneyOpen(false)} onGenerate={handleAiGenerate} />
-        <SavedJourneysModal open={savedJourneysOpen} onClose={() => setSavedJourneysOpen(false)} onLoadJourney={handleLoadJourney} />
-      </div>
+      </TooltipProvider>
     </DndProvider>
   )
 }
 
 function ToolbarButton({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md border border-border hover:bg-accent transition-colors"
-    >
-      <Icon className="w-3.5 h-3.5" />
-      {label}
-    </button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="outline" size="icon-xs" onClick={onClick}>
+          <Icon className="w-3.5 h-3.5" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }

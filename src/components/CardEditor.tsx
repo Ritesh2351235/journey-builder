@@ -1,6 +1,29 @@
-import { X, Trash2 } from 'lucide-react'
+import { X, Trash2, ChevronDown } from 'lucide-react'
 import type { Card, Phase } from '@/types/journey'
 import { getCardTypeInfo } from '@/data/card-types'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+
+const selectClass = "flex h-9 w-full appearance-none rounded-lg border border-input bg-background pl-3 pr-8 py-2 text-[13px] transition-colors focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring/50 cursor-pointer"
+
+function SelectWrapper({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <select className={selectClass} {...props}>
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+    </div>
+  )
+}
 
 const MOCK_DROPDOWNS: Record<string, Array<{ id: string; name: string }>> = {
   task: [
@@ -67,7 +90,7 @@ const MOCK_DROPDOWNS: Record<string, Array<{ id: string; name: string }>> = {
     { id: 'pa-2', name: 'API Integration' },
     { id: 'pa-3', name: 'Conditional Logic' },
   ],
-};
+}
 
 const DROPDOWN_LABELS: Record<string, string> = {
   task: 'Task List',
@@ -82,181 +105,191 @@ const DROPDOWN_LABELS: Record<string, string> = {
   broadcast: 'Broadcast Template',
   'action-flow': 'Action Flow Definition',
   'power-actions': 'Power Action Script',
-};
+}
 
 interface CardEditorProps {
-  card: Card;
-  phase: Phase | null;
-  onUpdateCard: (updates: Partial<Card>) => void;
-  onDeleteCard: () => void;
-  onClose: () => void;
+  card: Card
+  phase: Phase | null
+  onUpdateCard: (updates: Partial<Card>) => void
+  onDeleteCard: () => void
+  onClose: () => void
 }
 
 export function CardEditor({ card, phase, onUpdateCard, onDeleteCard, onClose }: CardEditorProps) {
-  const cardType = getCardTypeInfo(card.type);
-  const dropdown = MOCK_DROPDOWNS[card.type];
-  const dropdownLabel = DROPDOWN_LABELS[card.type];
+  const cardType = getCardTypeInfo(card.type)
+  const dropdown = MOCK_DROPDOWNS[card.type]
+  const dropdownLabel = DROPDOWN_LABELS[card.type]
 
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold"
+            className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold shadow-sm flex-shrink-0"
             style={{ backgroundColor: cardType.color, color: cardType.textColor }}
           >
             {card.type[0].toUpperCase()}
           </div>
-          <span className="text-[13px] font-semibold">{cardType.label} Card</span>
+          <span className="text-[13px] font-bold tracking-tight truncate">{cardType.label} Card</span>
           {cardType.badge && (
-            <span className="text-[9px] font-medium bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">{cardType.badge}</span>
+            <Badge variant="info" size="xs" className="flex-shrink-0">{cardType.badge}</Badge>
           )}
         </div>
-        <div className="flex items-center gap-1">
-          <button onClick={onDeleteCard} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={onClose} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-            <X className="w-3.5 h-3.5" />
-          </button>
+        <div className="flex items-center gap-0.5 flex-shrink-0">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-xs" onClick={onDeleteCard} className="text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Delete card</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-xs" onClick={onClose} className="text-muted-foreground">
+                <X className="w-3.5 h-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Close</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
       {/* Form */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-        {/* Title */}
-        <div>
-          <label className="text-[11px] font-medium text-muted-foreground block mb-1">Title</label>
-          <input
-            type="text"
-            value={card.title}
-            onChange={e => onUpdateCard({ title: e.target.value })}
-            className="w-full px-3 py-2 text-[13px] border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring"
-            placeholder={`${cardType.label} title...`}
-          />
-        </div>
-
-        {/* Description */}
-        <div>
-          <label className="text-[11px] font-medium text-muted-foreground block mb-1">Description</label>
-          <textarea
-            value={card.description || ''}
-            onChange={e => onUpdateCard({ description: e.target.value })}
-            rows={3}
-            className="w-full px-3 py-2 text-[13px] border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring resize-none"
-            placeholder="Describe this card..."
-          />
-        </div>
-
-        {/* Type-specific dropdown */}
-        {dropdown && (
-          <div>
-            <label className="text-[11px] font-medium text-muted-foreground block mb-1">{dropdownLabel}</label>
-            <select className="w-full px-3 py-2 text-[13px] border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring/20">
-              <option value="">Select {dropdownLabel?.toLowerCase()}...</option>
-              {dropdown.map(item => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
-            </select>
+      <ScrollArea className="flex-1">
+        <div className="px-4 py-4 space-y-4">
+          {/* Title */}
+          <div className="space-y-1.5">
+            <Label>Title</Label>
+            <Input
+              value={card.title}
+              onChange={e => onUpdateCard({ title: e.target.value })}
+              placeholder={`${cardType.label} title...`}
+            />
           </div>
-        )}
 
-        {/* Approval Settings */}
-        {card.type === 'approval' && (
-          <div className="pt-2 border-t border-border">
-            <h4 className="text-[12px] font-semibold mb-3">Approval Settings</h4>
-            <div className="space-y-3">
+          {/* Description */}
+          <div className="space-y-1.5">
+            <Label>Description</Label>
+            <Textarea
+              value={card.description || ''}
+              onChange={e => onUpdateCard({ description: e.target.value })}
+              rows={3}
+              placeholder="Describe this card..."
+            />
+          </div>
+
+          {/* Type-specific dropdown */}
+          {dropdown && (
+            <div className="space-y-1.5">
+              <Label>{dropdownLabel}</Label>
+              <SelectWrapper>
+                <option value="">Select {dropdownLabel?.toLowerCase()}...</option>
+                {dropdown.map(item => (
+                  <option key={item.id} value={item.id}>{item.name}</option>
+                ))}
+              </SelectWrapper>
+            </div>
+          )}
+
+          {/* Approval Settings */}
+          {card.type === 'approval' && (
+            <>
+              <Separator />
               <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">Approval Rule</label>
-                <select
-                  value={card.approvalRule || 'single'}
-                  onChange={e => onUpdateCard({ approvalRule: e.target.value as Card['approvalRule'] })}
-                  className="w-full px-3 py-2 text-[13px] border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring/20"
-                >
-                  <option value="single">Single - One approver</option>
-                  <option value="majority">Majority - More than half</option>
-                  <option value="unanimous">Unanimous - All must approve</option>
-                </select>
+                <h4 className="text-[12px] font-bold mb-3 tracking-tight">Approval Settings</h4>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label>Approval Rule</Label>
+                    <SelectWrapper
+                      value={card.approvalRule || 'single'}
+                      onChange={e => onUpdateCard({ approvalRule: (e.target as HTMLSelectElement).value as Card['approvalRule'] })}
+                    >
+                      <option value="single">Single - One approver</option>
+                      <option value="majority">Majority - More than half</option>
+                      <option value="unanimous">Unanimous - All must approve</option>
+                    </SelectWrapper>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Timeout</Label>
+                    <Input
+                      value={card.timeout || ''}
+                      onChange={e => onUpdateCard({ timeout: e.target.value })}
+                      placeholder="e.g., 5 days"
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground block mb-1">Timeout</label>
-                <input
-                  type="text"
-                  value={card.timeout || ''}
-                  onChange={e => onUpdateCard({ timeout: e.target.value })}
-                  className="w-full px-3 py-2 text-[13px] border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring/20"
-                  placeholder="e.g., 5 days"
+            </>
+          )}
+
+          {/* Assigned To */}
+          <div className="space-y-1.5">
+            <Label>Assigned To</Label>
+            <SelectWrapper
+              value={card.assignedTo || 'end-user'}
+              onChange={e => onUpdateCard({ assignedTo: (e.target as HTMLSelectElement).value as Card['assignedTo'] })}
+            >
+              <option value="end-user">End User</option>
+              <option value="agent">Agent</option>
+              <option value="admin">Admin</option>
+            </SelectWrapper>
+          </div>
+
+          {/* Behavior */}
+          <Separator />
+          <div>
+            <h4 className="text-[12px] font-bold mb-3 tracking-tight">Behavior</h4>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-[12px] text-foreground">Required</Label>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Must be completed to proceed</p>
+                </div>
+                <Switch
+                  checked={card.required || false}
+                  onCheckedChange={(checked) => onUpdateCard({ required: checked })}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-[12px] text-foreground">Blocking</Label>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Blocks subsequent cards</p>
+                </div>
+                <Switch
+                  checked={card.blocking || false}
+                  onCheckedChange={(checked) => onUpdateCard({ blocking: checked })}
                 />
               </div>
             </div>
           </div>
-        )}
 
-        {/* Assigned To */}
-        <div>
-          <label className="text-[11px] font-medium text-muted-foreground block mb-1">Assigned To</label>
-          <select
-            value={card.assignedTo || 'end-user'}
-            onChange={e => onUpdateCard({ assignedTo: e.target.value as Card['assignedTo'] })}
-            className="w-full px-3 py-2 text-[13px] border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring/20"
-          >
-            <option value="end-user">End User</option>
-            <option value="agent">Agent</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-
-        {/* Behavior */}
-        <div className="pt-2 border-t border-border">
-          <h4 className="text-[12px] font-semibold mb-3">Behavior</h4>
-          <div className="space-y-3">
-            <label className="flex items-center justify-between cursor-pointer">
-              <span className="text-[12px]">Required</span>
-              <button
-                onClick={() => onUpdateCard({ required: !card.required })}
-                className={`w-9 h-5 rounded-full transition-colors relative ${card.required ? 'bg-primary' : 'bg-muted'}`}
-              >
-                <div className={`w-4 h-4 rounded-full bg-white shadow-sm absolute top-0.5 transition-all ${card.required ? 'left-[18px]' : 'left-0.5'}`} />
-              </button>
-            </label>
-            <label className="flex items-center justify-between cursor-pointer">
-              <span className="text-[12px]">Blocking</span>
-              <button
-                onClick={() => onUpdateCard({ blocking: !card.blocking })}
-                className={`w-9 h-5 rounded-full transition-colors relative ${card.blocking ? 'bg-primary' : 'bg-muted'}`}
-              >
-                <div className={`w-4 h-4 rounded-full bg-white shadow-sm absolute top-0.5 transition-all ${card.blocking ? 'left-[18px]' : 'left-0.5'}`} />
-              </button>
-            </label>
+          {/* Visibility */}
+          <Separator />
+          <div>
+            <h4 className="text-[12px] font-bold mb-3 tracking-tight">Visibility</h4>
+            <div className="space-y-2.5">
+              {(['end-user', 'agent', 'admin'] as const).map(role => {
+                const isVisible = card.visibility?.visibleTo?.includes(role) ?? true
+                return (
+                  <label key={role} className="flex items-center gap-2.5 cursor-pointer group">
+                    <Checkbox
+                      checked={isVisible}
+                      onCheckedChange={() => {
+                        const visibleTo = card.visibility?.visibleTo || ['end-user', 'agent', 'admin']
+                        const updated = isVisible ? visibleTo.filter(r => r !== role) : [...visibleTo, role]
+                        onUpdateCard({ visibility: { ...card.visibility, visibleTo: updated } })
+                      }}
+                    />
+                    <span className="text-[12px] capitalize group-hover:text-foreground transition-colors">{role.replace('-', ' ')}</span>
+                  </label>
+                )
+              })}
+            </div>
           </div>
         </div>
-
-        {/* Visibility */}
-        <div className="pt-2 border-t border-border">
-          <h4 className="text-[12px] font-semibold mb-3">Visibility</h4>
-          <div className="space-y-2">
-            {(['end-user', 'agent', 'admin'] as const).map(role => {
-              const isVisible = card.visibility?.visibleTo?.includes(role) ?? true;
-              return (
-                <label key={role} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isVisible}
-                    onChange={() => {
-                      const visibleTo = card.visibility?.visibleTo || ['end-user', 'agent', 'admin'];
-                      const updated = isVisible ? visibleTo.filter(r => r !== role) : [...visibleTo, role];
-                      onUpdateCard({ visibility: { ...card.visibility, visibleTo: updated } });
-                    }}
-                    className="w-3.5 h-3.5 rounded border-border accent-primary"
-                  />
-                  <span className="text-[12px] capitalize">{role.replace('-', ' ')}</span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      </ScrollArea>
     </div>
-  );
+  )
 }

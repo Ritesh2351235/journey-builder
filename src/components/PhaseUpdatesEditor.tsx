@@ -5,6 +5,14 @@ import {
 } from 'lucide-react'
 import type { Phase, TicketUpdateAction, PhaseEventType } from '@/types/journey'
 import { generateId } from '@/lib/utils'
+import { Switch } from '@/components/ui/switch'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface PhaseUpdatesEditorProps {
   phase: Phase;
@@ -107,28 +115,29 @@ function UpdateActionEditor({
           <EventIcon className="w-3.5 h-3.5" />
         </div>
         <div className="flex-1 min-w-0">
-          <span className="text-[12px] font-medium block truncate">{eventInfo?.label || action.event}</span>
+          <span className="text-[12px] font-semibold block truncate">{eventInfo?.label || action.event}</span>
           <span className="text-[10px] text-muted-foreground truncate block">{eventInfo?.description}</span>
         </div>
 
-        {/* Toggle */}
-        <button
-          onClick={e => { e.stopPropagation(); onUpdate({ enabled: !action.enabled }); }}
-          className={`w-8 h-4.5 rounded-full transition-colors flex-shrink-0 relative ${
-            action.enabled ? 'bg-primary' : 'bg-muted'
-          }`}
-        >
-          <div className={`absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-all ${
-            action.enabled ? 'left-[calc(100%-1rem)]' : 'left-0.5'
-          }`} />
-        </button>
+        <Switch
+          checked={action.enabled}
+          onCheckedChange={checked => { onUpdate({ enabled: checked }); }}
+          onClick={e => e.stopPropagation()}
+        />
 
-        <button
-          onClick={e => { e.stopPropagation(); onDelete(); }}
-          className="p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={e => { e.stopPropagation(); onDelete(); }}
+              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Delete action</TooltipContent>
+        </Tooltip>
 
         {expanded ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />}
       </div>
@@ -138,75 +147,71 @@ function UpdateActionEditor({
         <div className="px-3 py-3 space-y-3 border-t border-border bg-background">
           {/* Tags */}
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1 mb-1">
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1">
                 <Tag className="w-3 h-3" /> Add Tags
-              </label>
-              <input
-                type="text"
+              </Label>
+              <Input
                 value={action.addTags || ''}
                 onChange={e => onUpdate({ addTags: e.target.value })}
-                className="w-full text-[11px] px-2.5 py-1.5 rounded-md border border-border bg-card focus:outline-none focus:ring-1 focus:ring-primary/30"
                 placeholder="tag1 tag2 {{phase.position}}"
+                className="h-8 text-[11px]"
               />
             </div>
-            <div>
-              <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1 mb-1">
+            <div className="space-y-1">
+              <Label className="flex items-center gap-1">
                 <Tag className="w-3 h-3" /> Remove Tags
-              </label>
-              <input
-                type="text"
+              </Label>
+              <Input
                 value={action.removeTags || ''}
                 onChange={e => onUpdate({ removeTags: e.target.value })}
-                className="w-full text-[11px] px-2.5 py-1.5 rounded-md border border-border bg-card focus:outline-none focus:ring-1 focus:ring-primary/30"
                 placeholder="old_tag {{journey.status}}"
+                className="h-8 text-[11px]"
               />
             </div>
           </div>
 
           {/* Comment */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <Label className="flex items-center gap-1">
                 <MessageSquare className="w-3 h-3" /> Comment
-              </label>
+              </Label>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowPlaceholders(!showPlaceholders)}
-                  className="text-[9px] font-medium text-primary hover:text-primary/80 transition-colors"
+                  className="text-[9px] font-semibold text-primary hover:text-primary/80 transition-colors"
                 >
                   {showPlaceholders ? 'Hide' : 'Show'} placeholders
                 </button>
-                <label className="flex items-center gap-1 text-[10px] text-muted-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <Checkbox
                     checked={action.commentPublic ?? true}
-                    onChange={e => onUpdate({ commentPublic: e.target.checked })}
-                    className="w-3 h-3 rounded border-border accent-primary"
+                    onCheckedChange={checked => onUpdate({ commentPublic: !!checked })}
                   />
-                  Public
+                  <span className="text-[10px] text-muted-foreground">Public</span>
                 </label>
               </div>
             </div>
-            <textarea
+            <Textarea
               value={action.commentBody || ''}
               onChange={e => onUpdate({ commentBody: e.target.value })}
               rows={3}
-              className="w-full text-[11px] px-2.5 py-1.5 rounded-md border border-border bg-card focus:outline-none focus:ring-1 focus:ring-primary/30 resize-none font-mono"
+              className="text-[11px] font-mono"
               placeholder="Phase {{phase.name}} has started. Progress: {{journey.progress_percentage}}%"
             />
           </div>
 
           {/* Liquid Placeholders Reference */}
           {showPlaceholders && (
-            <div className="bg-muted/50 rounded-md p-2.5 space-y-2">
+            <div className="bg-muted/50 rounded-lg p-3 space-y-2">
               <div className="flex items-center gap-1 mb-1">
                 <Info className="w-3 h-3 text-muted-foreground" />
-                <span className="text-[10px] font-medium text-muted-foreground">Available Liquid Placeholders</span>
+                <span className="text-[10px] font-semibold text-muted-foreground">Available Liquid Placeholders</span>
               </div>
               {LIQUID_PLACEHOLDERS.map(group => (
                 <div key={group.category}>
-                  <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">{group.category}</span>
+                  <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{group.category}</span>
                   <div className="flex flex-wrap gap-1 mt-0.5">
                     {group.items.map(p => (
                       <button
@@ -214,7 +219,7 @@ function UpdateActionEditor({
                         onClick={() => {
                           onUpdate({ commentBody: (action.commentBody || '') + ' ' + p })
                         }}
-                        className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-card border border-border hover:border-primary/30 hover:bg-accent transition-colors cursor-pointer"
+                        className="text-[9px] font-mono px-1.5 py-0.5 rounded-md bg-card border border-border hover:border-primary/30 hover:bg-accent transition-colors cursor-pointer"
                       >
                         {p}
                       </button>
@@ -226,14 +231,14 @@ function UpdateActionEditor({
           )}
 
           {/* Status */}
-          <div>
-            <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1 mb-1">
+          <div className="space-y-1">
+            <Label className="flex items-center gap-1">
               <TicketCheck className="w-3 h-3" /> Set Ticket Status
-            </label>
+            </Label>
             <select
               value={action.setStatus || ''}
               onChange={e => onUpdate({ setStatus: e.target.value || undefined })}
-              className="w-full text-[11px] px-2.5 py-1.5 rounded-md border border-border bg-card focus:outline-none focus:ring-1 focus:ring-primary/30"
+              className="flex h-8 w-full rounded-lg border border-input bg-background px-3 py-1 text-[11px] transition-colors focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-ring/50 appearance-none cursor-pointer"
             >
               <option value="">No change</option>
               <option value="new">New</option>
@@ -304,9 +309,7 @@ export function PhaseUpdatesEditor({ phase, onUpdatePhase }: PhaseUpdatesEditorP
           </span>
         </div>
         {enabledCount > 0 && (
-          <span className="text-[10px] font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-            {enabledCount} active
-          </span>
+          <Badge variant="info" size="xs">{enabledCount} active</Badge>
         )}
         {isOpen ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
       </button>
@@ -316,11 +319,11 @@ export function PhaseUpdatesEditor({ phase, onUpdatePhase }: PhaseUpdatesEditorP
         <div className="px-3 pb-3 space-y-2">
           {/* Info banner */}
           {updates.length === 0 && (
-            <div className="flex items-start gap-2 px-3 py-2.5 rounded-md bg-muted/50">
+            <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-muted/50 border border-border/50">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-[11px] font-medium">No phase updates configured</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-[11px] font-semibold">No phase updates configured</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">
                   Add update actions to automatically modify the Zendesk ticket when phase events occur.
                   Use Liquid placeholders like {'{{phase.name}}'} for dynamic values.
                 </p>
@@ -341,14 +344,12 @@ export function PhaseUpdatesEditor({ phase, onUpdatePhase }: PhaseUpdatesEditorP
           {/* Add new action */}
           {availableEvents.length > 0 && (
             <div className="relative group">
-              <button
-                className="w-full flex items-center justify-center gap-1.5 text-[11px] font-medium py-2 rounded-md border border-dashed border-border hover:bg-accent hover:border-primary/30 transition-colors peer"
-              >
+              <Button variant="dashed" size="sm" className="w-full peer">
                 <Plus className="w-3.5 h-3.5" /> Add Update Action
-              </button>
+              </Button>
 
               {/* Dropdown */}
-              <div className="hidden peer-focus:block hover:block absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-50 overflow-hidden">
+              <div className="hidden peer-focus:block hover:block absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-elevated z-50 overflow-hidden">
                 {availableEvents.map(event => {
                   const Icon = event.icon
                   return (
@@ -364,7 +365,7 @@ export function PhaseUpdatesEditor({ phase, onUpdatePhase }: PhaseUpdatesEditorP
                         <Icon className="w-3 h-3" />
                       </div>
                       <div>
-                        <span className="text-[11px] font-medium block">{event.label}</span>
+                        <span className="text-[11px] font-semibold block">{event.label}</span>
                         <span className="text-[9px] text-muted-foreground">{event.description}</span>
                       </div>
                     </button>
