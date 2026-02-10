@@ -1,0 +1,178 @@
+import type { Journey, JourneyTemplate } from '@/types/journey'
+
+export const sampleJourney: Journey = {
+  id: 'journey-1',
+  name: 'New Journey',
+  description: 'Start building your journey by adding phases',
+  status: 'draft',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+  phases: [],
+};
+
+export const journeyTemplates: JourneyTemplate[] = [
+  {
+    id: 'resell-agreement',
+    name: 'Resell Agreement Journey',
+    description: 'Complete reseller partner agreement and approval workflow',
+    useCase: 'Partner onboarding and agreement signing process',
+    industry: 'Channel Sales',
+    complexity: 'Moderate',
+    phases: [
+      {
+        id: 'p1', name: 'Application Submission',
+        description: 'Partner submits initial reseller application',
+        type: 'manual', color: 'neutral', icon: 'file-text', order: 0,
+        completionRules: [{ id: 'cr1', description: 'All required documents submitted', condition: 'cards.allRequired.completed' }],
+        logicRules: [{ id: 'lr1', type: 'linear', description: 'Proceed to business review', targetPhaseId: 'p2' }],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        cards: [
+          { id: 'c1', type: 'information', title: 'Welcome to SweetHawk Partner Program', description: 'Thank you for your interest in becoming a SweetHawk reseller partner', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+          { id: 'c2', type: 'data-collection', title: 'Company Information', description: 'Provide your company details and contact information', assignedTo: 'end-user', required: true, blocking: true, visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false } },
+          { id: 'c3', type: 'task', title: 'Upload Business License', description: 'Upload a copy of your current business license', assignedTo: 'end-user', required: true, blocking: true, visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+      {
+        id: 'p2', name: 'Business Review',
+        description: 'SweetHawk reviews partner application and qualifications',
+        type: 'manual', color: 'decision', icon: 'shield', order: 1,
+        completionRules: [{ id: 'cr2', description: 'Partner manager approval completed', condition: 'cards.approval.completed' }],
+        logicRules: [{ id: 'lr2', type: 'conditional', description: 'If approved, proceed to agreement', condition: 'approval.status === "approved"', targetPhaseId: 'p3' }],
+        visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: ['end-user'], readOnly: false },
+        cards: [
+          { id: 'c4', type: 'task', title: 'Verify Partner Credentials', description: 'Review business license and company information', assignedTo: 'agent', required: true, blocking: true, dueDate: '3 days', visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: ['end-user'], readOnly: false } },
+          { id: 'c5', type: 'approval', title: 'Partner Manager Approval', description: 'Approve or reject partner application', assignedTo: 'admin', required: true, blocking: true, approvalRule: 'single', visibility: { visibleTo: ['admin'], hiddenFrom: ['end-user', 'agent'], readOnly: false } },
+        ],
+      },
+      {
+        id: 'p3', name: 'Agreement Execution',
+        description: 'Partner reviews and signs reseller agreement',
+        type: 'manual', color: 'action', icon: 'file-text', order: 2,
+        completionRules: [{ id: 'cr3', description: 'Agreement signed', condition: 'cards.signAgreement.completed' }],
+        logicRules: [{ id: 'lr3', type: 'linear', description: 'Proceed to activation', targetPhaseId: 'p4' }],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        cards: [
+          { id: 'c6', type: 'information', title: 'Congratulations!', description: 'Your application has been approved. Please review and sign the agreement below.', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+          { id: 'c7', type: 'task', title: 'Review Reseller Agreement', description: 'Review terms and conditions of the SweetHawk reseller agreement', assignedTo: 'end-user', required: true, visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+          { id: 'c8', type: 'task', title: 'Sign Agreement', description: 'Digitally sign the reseller agreement', assignedTo: 'end-user', required: true, blocking: true, visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+      {
+        id: 'p4', name: 'Partner Activation',
+        description: 'Account setup and partner portal access',
+        type: 'automated', color: 'automated', icon: 'zap', order: 3,
+        completionRules: [{ id: 'cr4', description: 'Account activated', condition: 'cards.allCompleted' }],
+        logicRules: [],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        cards: [
+          { id: 'c9', type: 'information', title: 'Your Partner Account is Being Set Up', description: 'We are creating your partner portal account and configuring your reseller benefits', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+          { id: 'c10', type: 'action-flow', title: 'Create Partner Portal Account', description: 'Automated account creation in partner system', assignedTo: 'admin', visibility: { visibleTo: ['admin'], hiddenFrom: ['end-user', 'agent'], readOnly: false } },
+          { id: 'c11', type: 'information', title: 'Welcome to SweetHawk Partner Network!', description: 'Your partner portal is ready. Check your email for login credentials.', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'employee-onboarding',
+    name: 'Employee Onboarding',
+    description: 'Standard employee onboarding with HR documentation and manager approval',
+    useCase: 'New hire onboarding process',
+    industry: 'HR',
+    complexity: 'Simple',
+    phases: [
+      {
+        id: 'p1', name: 'Welcome & Documentation',
+        description: 'Complete required HR forms and paperwork',
+        type: 'manual', color: 'action', icon: 'users', order: 0,
+        completionRules: [{ id: 'cr1', description: 'Documentation completed', condition: 'cards.allRequired.completed' }],
+        logicRules: [{ id: 'lr1', type: 'linear', description: 'Proceed to approval', targetPhaseId: 'p2' }],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        cards: [
+          { id: 'c1', type: 'information', title: 'Welcome to the Team!', description: 'We are excited to have you join us. Please complete the following onboarding tasks.', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+          { id: 'c2', type: 'data-collection', title: 'Personal Information', description: 'Provide emergency contacts, tax forms, and direct deposit details', assignedTo: 'end-user', required: true, blocking: true, visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false } },
+          { id: 'c3', type: 'task', title: 'Read Employee Handbook', description: 'Review company policies and procedures', assignedTo: 'end-user', required: true, visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+      {
+        id: 'p2', name: 'Manager Approval',
+        description: 'Manager reviews and approves new hire documentation',
+        type: 'manual', color: 'decision', icon: 'check-circle', order: 1,
+        completionRules: [{ id: 'cr2', description: 'Manager approved', condition: 'cards.approval.completed' }],
+        logicRules: [{ id: 'lr2', type: 'linear', description: 'Proceed to training', targetPhaseId: 'p3' }],
+        visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: ['end-user'], readOnly: false },
+        cards: [
+          { id: 'c4', type: 'approval', title: 'Manager Sign-off', description: 'Review and approve employee documentation', assignedTo: 'admin', required: true, blocking: true, approvalRule: 'single', visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: ['end-user'], readOnly: false } },
+        ],
+      },
+      {
+        id: 'p3', name: 'Training & Setup',
+        description: 'Complete required training and IT setup',
+        type: 'manual', color: 'success', icon: 'star', order: 2,
+        completionRules: [{ id: 'cr3', description: 'Onboarding complete', condition: 'cards.allRequired.completed' }],
+        logicRules: [],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        cards: [
+          { id: 'c5', type: 'task', title: 'Complete Training Modules', description: 'Finish all required onboarding training', assignedTo: 'end-user', required: true, dueDate: '5 days', visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false } },
+          { id: 'c6', type: 'calendar', title: 'IT Setup Meeting', description: 'Schedule meeting with IT for equipment setup', assignedTo: 'end-user', required: true, visibility: { visibleTo: ['end-user', 'agent'], hiddenFrom: [], readOnly: false } },
+          { id: 'c7', type: 'survey', title: 'Onboarding Feedback', description: 'Share your onboarding experience', assignedTo: 'end-user', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'support-escalation',
+    name: 'Support Escalation',
+    description: 'Customer support ticket escalation and resolution workflow',
+    useCase: 'Escalation handling process',
+    industry: 'Customer Support',
+    complexity: 'Moderate',
+    phases: [
+      {
+        id: 'p1', name: 'Initial Triage',
+        description: 'Assess and categorize the escalated issue',
+        type: 'manual', color: 'warning', icon: 'target', order: 0,
+        completionRules: [{ id: 'cr1', description: 'Triage completed', condition: 'cards.allRequired.completed' }],
+        logicRules: [{ id: 'lr1', type: 'linear', description: 'Proceed to investigation', targetPhaseId: 'p2' }],
+        visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: ['end-user'], readOnly: false },
+        cards: [
+          { id: 'c1', type: 'data-collection', title: 'Issue Details', description: 'Capture comprehensive issue information', assignedTo: 'agent', required: true, blocking: true, visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: [], readOnly: false } },
+          { id: 'c2', type: 'task', title: 'Assign Priority Level', description: 'Determine urgency and impact', assignedTo: 'agent', required: true, visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+      {
+        id: 'p2', name: 'Investigation',
+        description: 'Deep dive into the issue',
+        type: 'manual', color: 'action', icon: 'shield', order: 1,
+        completionRules: [{ id: 'cr2', description: 'Investigation complete', condition: 'cards.rootCause.completed' }],
+        logicRules: [{ id: 'lr2', type: 'linear', description: 'Proceed to resolution', targetPhaseId: 'p3' }],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        cards: [
+          { id: 'c3', type: 'task', title: 'Root Cause Analysis', description: 'Investigate underlying cause', assignedTo: 'agent', required: true, dueDate: '2 days', visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: [], readOnly: false } },
+          { id: 'c4', type: 'information', title: 'Customer Update', description: 'We are investigating your issue and will provide updates.', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+      {
+        id: 'p3', name: 'Resolution',
+        description: 'Implement solution and close ticket',
+        type: 'manual', color: 'success', icon: 'check-circle', order: 2,
+        completionRules: [{ id: 'cr3', description: 'Issue resolved', condition: 'cards.allRequired.completed' }],
+        logicRules: [],
+        visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+        cards: [
+          { id: 'c5', type: 'task', title: 'Implement Fix', description: 'Apply the resolution', assignedTo: 'agent', required: true, blocking: true, visibility: { visibleTo: ['agent', 'admin'], hiddenFrom: [], readOnly: false } },
+          { id: 'c6', type: 'information', title: 'Resolution Summary', description: 'Your issue has been resolved.', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+          { id: 'c7', type: 'survey', title: 'Customer Satisfaction', description: 'How was your support experience?', assignedTo: 'end-user', visibility: { visibleTo: ['end-user'], hiddenFrom: [], readOnly: false } },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'blank',
+    name: 'Blank Journey',
+    description: 'Start from scratch with an empty journey',
+    useCase: 'Custom workflows',
+    industry: 'General',
+    complexity: 'N/A',
+    phases: [],
+  },
+];
