@@ -10,4 +10,21 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      input: {
+        // Main entry (standalone dev / portal)
+        main: path.resolve(__dirname, 'index.html'),
+        // Admin builder (Zendesk nav_bar iframe)
+        admin: path.resolve(__dirname, 'admin.html'),
+        // Agent sidebar (Zendesk ticket_sidebar iframe)
+        sidebar: path.resolve(__dirname, 'sidebar.html'),
+      },
+    },
+  },
+  server: {
+    proxy: {
+      '/api': 'http://localhost:3001',
+    },
+  },
 })

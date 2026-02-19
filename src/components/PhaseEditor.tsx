@@ -6,7 +6,6 @@ import { getPhaseColorInfo, phaseColorPresets } from '@/data/phase-colors'
 import { phaseIconPresets, getPhaseIconComponent } from '@/data/phase-icons'
 import { getCardTypeInfo } from '@/data/card-types'
 import { AddCardModal } from './AddCardModal'
-import { PhaseUpdatesEditor } from './PhaseUpdatesEditor'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -86,8 +85,6 @@ function DraggableCard({ card, index, isSelected, onSelect, onMove }: {
         <span className="text-[12px] font-semibold truncate block leading-tight">{card.title || 'Untitled Card'}</span>
         <div className="flex items-center gap-1.5 mt-0.5 min-w-0 flex-wrap">
           <span className="text-[10px] text-muted-foreground flex-shrink-0">{cardType.label}</span>
-          {card.required && <Badge variant="destructive" size="xs" className="flex-shrink-0">Required</Badge>}
-          {card.blocking && <Badge variant="warning" size="xs" className="flex-shrink-0">Blocking</Badge>}
         </div>
       </div>
     </div>
@@ -298,9 +295,6 @@ export function PhaseEditor({ phase, selectedCardId, singleMode, onSelectCard, o
           )}
         </div>
       </ScrollArea>
-
-      {/* Phase Updates Editor (hidden in single mode) */}
-      {!singleMode && <PhaseUpdatesEditor phase={phase} onUpdatePhase={onUpdatePhase} />}
 
       {/* Add Card Button */}
       <div className="px-3 py-3 border-t border-border flex-shrink-0">

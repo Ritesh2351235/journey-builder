@@ -1,4 +1,4 @@
-import { RotateCcw, Check, Lock, ChevronLeft, ChevronRight, Calendar, Smartphone } from 'lucide-react'
+import { RotateCcw, Check, Lock, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react'
 import type { Journey, Card } from '@/types/journey'
 import { getPhaseColorInfo } from '@/data/phase-colors'
 import { getCardTypeInfo } from '@/data/card-types'
@@ -315,8 +315,8 @@ function PortalCard({ card, portal, phaseColor }: {
                 </span>
                 <span className="text-[10px] text-muted-foreground mt-0.5 block">{cardType.label}</span>
               </div>
-              {card.required && !isCompleted && (
-                <Badge variant="destructive" size="xs" className="uppercase tracking-wider flex-shrink-0">Required</Badge>
+              {card.type === 'form' && !isCompleted && (
+                <Badge variant="info" size="xs" className="uppercase tracking-wider flex-shrink-0">Form</Badge>
               )}
             </div>
 
@@ -365,24 +365,17 @@ function CardAction({ card, portal, phaseColor }: {
   const secondaryBtnClass = "w-full py-2.5 text-[12px] font-bold rounded-lg transition-all active:scale-[0.98] bg-muted hover:bg-muted/80 text-foreground"
 
   switch (card.type) {
-    case 'task':
+    case 'information':
       return (
-        <label className="flex items-center gap-2.5 cursor-pointer select-none group">
-          <div className="relative">
-            <input
-              type="checkbox"
-              className="sr-only peer"
-              onChange={e => { if (e.target.checked) portal.completeCard(card.id) }}
-            />
-            <div className="w-[18px] h-[18px] rounded-md border-2 border-border peer-checked:border-emerald-500 peer-checked:bg-emerald-500 transition-all flex items-center justify-center group-hover:border-foreground/30">
-              <Check className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100" strokeWidth={3} />
-            </div>
-          </div>
-          <span className="text-[12px] font-semibold text-foreground/80 group-hover:text-foreground transition-colors">Mark as complete</span>
-        </label>
+        <button
+          onClick={() => portal.completeCard(card.id)}
+          className={secondaryBtnClass}
+        >
+          Got it
+        </button>
       )
 
-    case 'data-collection':
+    case 'form':
       return (
         <div className="space-y-2">
           <input
@@ -398,84 +391,6 @@ function CardAction({ card, portal, phaseColor }: {
             style={{ backgroundColor: phaseColor.dot }}
           >
             Submit
-          </button>
-        </div>
-      )
-
-    case 'survey':
-      return (
-        <div className="space-y-2.5">
-          <div className="flex gap-1.5">
-            {[1, 2, 3, 4, 5].map(r => (
-              <button
-                key={r}
-                onClick={() => portal.updateCardData(card.id, r)}
-                className={`flex-1 aspect-square rounded-lg border-2 text-[13px] font-bold transition-all ${
-                  cardState?.data === r
-                    ? 'text-white border-transparent shadow-sm'
-                    : 'border-border bg-white hover:border-foreground/20 text-foreground'
-                }`}
-                style={cardState?.data === r ? { backgroundColor: phaseColor.dot, borderColor: phaseColor.dot } : undefined}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={() => portal.completeCard(card.id, cardState?.data)}
-            disabled={!cardState?.data}
-            className={`${primaryBtnClass} disabled:opacity-40 disabled:cursor-not-allowed`}
-            style={{ backgroundColor: phaseColor.dot }}
-          >
-            Submit Rating
-          </button>
-        </div>
-      )
-
-    case 'approval':
-      return (
-        <button
-          onClick={() => portal.completeCard(card.id, 'submitted')}
-          className={primaryBtnClass}
-          style={{ backgroundColor: phaseColor.dot }}
-        >
-          Submit for Approval
-        </button>
-      )
-
-    case 'information':
-      return (
-        <button
-          onClick={() => portal.completeCard(card.id)}
-          className={secondaryBtnClass}
-        >
-          Got it
-        </button>
-      )
-
-    case 'calendar':
-      return (
-        <button
-          onClick={() => portal.completeCard(card.id, 'scheduled')}
-          className={`${primaryBtnClass} flex items-center justify-center gap-1.5`}
-          style={{ backgroundColor: phaseColor.dot }}
-        >
-          <Calendar className="w-3.5 h-3.5" />
-          Schedule
-        </button>
-      )
-
-    case 'reminder':
-      return (
-        <div className="space-y-2">
-          <p className="text-[10px] text-muted-foreground leading-relaxed">
-            A reminder will be sent automatically when the time comes.
-          </p>
-          <button
-            onClick={() => portal.completeCard(card.id)}
-            className={secondaryBtnClass}
-          >
-            Acknowledge
           </button>
         </div>
       )

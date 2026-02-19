@@ -10,11 +10,7 @@ export type PhaseIcon =
 
 export type PhaseType = 'manual' | 'automated' | 'mixed';
 
-export type CardType =
-  | 'task' | 'approval' | 'information' | 'reminder'
-  | 'calendar' | 'survey' | 'data-collection' | 'field-rules'
-  | 'broadcast' | 'action-flow' | 'notify' | 'future-tickets'
-  | 'power-actions';
+export type CardType = 'information' | 'form';
 
 export type Role = 'end-user' | 'agent' | 'admin';
 
@@ -28,13 +24,10 @@ export interface Card {
   type: CardType;
   title: string;
   description: string;
-  assignedTo: Role;
-  required: boolean;
-  blocking: boolean;
-  dueDate: string;
-  approvalRule?: 'single' | 'majority' | 'unanimous';
-  timeout?: string;
+  assignedTo?: Role;
   visibility: VisibilityScope;
+  formId?: string;
+  formName?: string;
 }
 
 export interface CompletionRule {

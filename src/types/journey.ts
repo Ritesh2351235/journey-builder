@@ -10,11 +10,7 @@ export type PhaseIconPreset =
 
 export type PhaseType = 'manual' | 'automated' | 'mixed';
 
-export type CardType =
-  | 'task' | 'approval' | 'information' | 'reminder'
-  | 'calendar' | 'survey' | 'data-collection' | 'field-rules'
-  | 'broadcast' | 'action-flow' | 'notify' | 'future-tickets'
-  | 'power-actions';
+export type CardType = 'information' | 'form';
 
 export type Role = 'end-user' | 'agent' | 'admin' | 'custom';
 
@@ -24,18 +20,26 @@ export interface VisibilityScope {
   readOnly: boolean;
 }
 
+export interface ZendeskFormField {
+  id: string;
+  type: string;
+  title: string;
+  description?: string;
+  required?: boolean;
+  options?: Array<{ name: string; value: string }>;
+}
+
 export interface Card {
   id: string;
   type: CardType;
   title: string;
   description?: string;
   assignedTo?: Role;
-  required?: boolean;
-  dueDate?: string;
-  blocking?: boolean;
-  approvalRule?: 'single' | 'majority' | 'unanimous';
-  timeout?: string;
   visibility: VisibilityScope;
+  // Form card specific
+  formId?: string;
+  formName?: string;
+  formFields?: ZendeskFormField[];
 }
 
 export interface CompletionRule {
@@ -52,26 +56,6 @@ export interface LogicRule {
   description: string;
 }
 
-export type PhaseEventType =
-  | 'journey_phase_started'
-  | 'journey_phase_completed'
-  | 'journey_card_completed'
-  | 'journey_card_blocked'
-  | 'journey_started'
-  | 'journey_completed';
-
-export interface TicketUpdateAction {
-  id: string;
-  event: PhaseEventType;
-  enabled: boolean;
-  addTags?: string;
-  removeTags?: string;
-  commentBody?: string;
-  commentPublic?: boolean;
-  setStatus?: string;
-  customFieldUpdates?: Array<{ fieldId: string; value: string }>;
-}
-
 export interface Phase {
   id: string;
   name: string;
@@ -85,7 +69,6 @@ export interface Phase {
   visibility: VisibilityScope;
   order: number;
   createdAt?: string;
-  ticketUpdateDefinitions?: TicketUpdateAction[];
 }
 
 export interface Journey {

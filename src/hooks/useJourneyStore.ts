@@ -33,8 +33,6 @@ function createDefaultCard(cardType: CardType): Card {
     title: '',
     description: '',
     assignedTo: 'end-user',
-    required: false,
-    blocking: false,
     visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
   };
 }

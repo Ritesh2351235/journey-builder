@@ -8,9 +8,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 
 const EXAMPLES = [
-  'Create an employee onboarding journey with document collection, IT setup, training modules, and manager approval',
-  'Build a customer support escalation process with triage, investigation, manager review, and resolution phases',
-  'Design a product return workflow including validation, return shipping label, inspection, and refund processing',
+  'Create an employee onboarding journey with document collection, IT setup, and training modules',
+  'Build a customer support escalation process with triage, investigation, and resolution phases',
+  'Design a product return workflow including validation, return shipping, and refund processing',
 ];
 
 interface AiJourneyModalProps {
@@ -35,66 +35,57 @@ export function AiJourneyModal({ open, onClose, onGenerate }: AiJourneyModalProp
         phases = [
           makePhase('Welcome & Documentation', 'Complete required forms', 'action', 'users', 0, [
             makeCard('information', 'Welcome!', 'We are excited to have you join us'),
-            makeCard('data-collection', 'Personal Information', 'Provide your details', true, true),
-            makeCard('task', 'Read Employee Handbook', 'Review company policies', true),
+            makeCard('form', 'Personal Information', 'Provide your details', 'form-2', 'Employee Onboarding'),
           ]),
           makePhase('IT Setup & Training', 'Equipment and training', 'automated', 'settings', 1, [
-            makeCard('task', 'Complete Training', 'Finish required modules', true),
-            makeCard('calendar', 'IT Setup Meeting', 'Schedule equipment setup', true),
+            makeCard('information', 'Complete Training', 'Finish required onboarding training modules'),
+            makeCard('form', 'IT Equipment Request', 'Request your equipment and software access', 'form-3', 'IT Support Request'),
           ]),
-          makePhase('Manager Review', 'Final approval', 'decision', 'check-circle', 2, [
-            makeCard('approval', 'Manager Sign-off', 'Review and approve', true, true),
-          ]),
-          makePhase('Onboarding Complete', 'Welcome aboard!', 'success', 'star', 3, [
-            makeCard('survey', 'Onboarding Feedback', 'Share your experience'),
+          makePhase('Onboarding Complete', 'Welcome aboard!', 'success', 'star', 2, [
+            makeCard('form', 'Onboarding Feedback', 'Share your onboarding experience', 'form-5', 'Feedback & Complaints'),
             makeCard('information', 'You\'re All Set!', 'Welcome to the team'),
           ]),
         ];
       } else if (desc.includes('support') || desc.includes('escalat')) {
         phases = [
           makePhase('Ticket Submission', 'Capture issue details', 'warning', 'target', 0, [
-            makeCard('data-collection', 'Issue Details', 'Describe your issue', true, true),
+            makeCard('form', 'Issue Details', 'Describe your issue', 'form-3', 'IT Support Request'),
           ]),
           makePhase('Investigation', 'Analyze the issue', 'action', 'shield', 1, [
-            makeCard('task', 'Root Cause Analysis', 'Investigate the cause', true),
-            makeCard('information', 'Customer Update', 'We are looking into it'),
+            makeCard('information', 'Root Cause Analysis', 'Investigating the root cause of the issue'),
+            makeCard('information', 'Customer Update', 'We are looking into your issue and will provide updates'),
           ]),
           makePhase('Resolution', 'Fix and close', 'success', 'check-circle', 2, [
-            makeCard('task', 'Implement Fix', 'Apply the solution', true, true),
-            makeCard('survey', 'Satisfaction Survey', 'Rate your experience'),
+            makeCard('information', 'Issue Resolved', 'Your issue has been resolved'),
+            makeCard('form', 'Satisfaction Survey', 'Rate your support experience', 'form-5', 'Feedback & Complaints'),
           ]),
         ];
       } else if (desc.includes('return') || desc.includes('refund')) {
         phases = [
           makePhase('Return Request', 'Submit return request', 'neutral', 'file-text', 0, [
-            makeCard('data-collection', 'Return Reason', 'Why are you returning?', true, true),
+            makeCard('form', 'Return Reason', 'Why are you returning this item?', 'form-1', 'General Inquiry'),
           ]),
-          makePhase('Validation', 'Verify eligibility', 'decision', 'shield', 1, [
-            makeCard('task', 'Check Return Policy', 'Verify return window', true, true),
-            makeCard('approval', 'Approve Return', 'Authorize the return', true, true),
+          makePhase('Validation & Shipping', 'Verify and ship', 'action', 'rocket', 1, [
+            makeCard('information', 'Return Approved', 'Your return has been approved'),
+            makeCard('information', 'Shipping Label', 'Use the label provided to ship the item back'),
           ]),
-          makePhase('Shipping', 'Ship item back', 'action', 'rocket', 2, [
-            makeCard('information', 'Shipping Label', 'Use the label provided'),
-            makeCard('task', 'Ship Item', 'Send the item back', true, true),
-          ]),
-          makePhase('Refund', 'Process refund', 'success', 'check-circle', 3, [
+          makePhase('Refund', 'Process refund', 'success', 'check-circle', 2, [
             makeCard('information', 'Refund Processed', 'Your refund is on its way'),
+            makeCard('form', 'Return Experience Feedback', 'How was your return experience?', 'form-5', 'Feedback & Complaints'),
           ]),
         ];
       } else {
         phases = [
           makePhase('Initiation', 'Start the process', 'neutral', 'rocket', 0, [
             makeCard('information', 'Welcome', 'Let\'s get started'),
-            makeCard('data-collection', 'Initial Details', 'Provide required information', true, true),
+            makeCard('form', 'Initial Details', 'Provide required information', 'form-1', 'General Inquiry'),
           ]),
           makePhase('Processing', 'Work in progress', 'action', 'settings', 1, [
-            makeCard('task', 'Complete Tasks', 'Finish required work', true),
+            makeCard('information', 'In Progress', 'Your request is being processed'),
           ]),
-          makePhase('Review', 'Final review', 'decision', 'check-circle', 2, [
-            makeCard('approval', 'Final Approval', 'Review and approve', true, true),
-          ]),
-          makePhase('Completion', 'All done', 'success', 'star', 3, [
+          makePhase('Completion', 'All done', 'success', 'star', 2, [
             makeCard('information', 'Complete!', 'Process finished successfully'),
+            makeCard('form', 'Feedback', 'Share your experience', 'form-5', 'Feedback & Complaints'),
           ]),
         ];
       }
@@ -193,13 +184,13 @@ function makePhase(name: string, desc: string, color: string, icon: string, orde
   };
 }
 
-function makeCard(type: string, title: string, desc: string, required = false, blocking = false) {
+function makeCard(type: string, title: string, desc: string, formId?: string, formName?: string) {
   return {
     id: generateId(),
     type: type as any,
     title, description: desc,
     assignedTo: 'end-user' as const,
-    required, blocking,
     visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+    ...(formId ? { formId, formName } : {}),
   };
 }

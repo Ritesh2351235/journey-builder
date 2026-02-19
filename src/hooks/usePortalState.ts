@@ -74,7 +74,7 @@ export function usePortalState(journey: Journey) {
     for (let i = 0; i < cardIndex; i++) {
       const prevCard = visibleCards[i];
       const prevState = state.cardStates[prevCard.id];
-      if (prevCard.blocking && (!prevState || prevState.status !== 'completed')) return true;
+      if (!prevState || prevState.status !== 'completed') return true;
     }
     return false;
   }, [journey, state]);

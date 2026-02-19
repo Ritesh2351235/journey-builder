@@ -1,13 +1,15 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { DndProvider } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import {
   Play, Save, BookOpen, FileDown, FolderOpen,
-  AlertCircle, Smartphone, ChevronRight,
+  AlertCircle, Smartphone, ChevronRight, Link2, Copy, Check as CheckIcon, Headset,
 } from 'lucide-react'
 import type { Journey, Phase, Card, CardType, JourneyTemplate, ValidationWarning } from '@/types/journey'
-import { sampleJourney, journeyTemplates } from '@/data/sample-journeys'
+import { journeyTemplates } from '@/data/sample-journeys'
 import { generateId, formatRelativeTime } from '@/lib/utils'
+import { api, configureApi } from '@/lib/api'
 import { usePortalState } from '@/hooks/usePortalState'
 import { PhaseTimeline } from '@/components/PhaseTimeline'
 import { PhaseEditor } from '@/components/PhaseEditor'
@@ -16,13 +18,35 @@ import { PortalPreview } from '@/components/PortalPreview'
 import { TemplateLibrary } from '@/components/TemplateLibrary'
 import { AiJourneyModal } from '@/components/AiJourneyModal'
 import { SavedJourneysModal } from '@/components/SavedJourneysModal'
+import { useJourneyContext } from '@/context/JourneyContext'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
 
+function createBlankJourney(): Journey {
+  const phaseId = generateId()
+  return {
+    id: generateId(),
+    name: 'New Journey',
+    description: '',
+    status: 'draft',
+    mode: 'single',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    phases: [{
+      id: phaseId, name: 'Main', description: '',
+      type: 'manual', color: 'neutral', icon: 'rocket', order: 0,
+      cards: [], completionRules: [], logicRules: [],
+      visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
+    }],
+  }
+}
+
 export default function App() {
-  const [journey, setJourney] = useState<Journey>(sampleJourney)
+  const navigate = useNavigate()
+  const { publishJourney: publishToSharedStore } = useJourneyContext()
+  const [journey, setJourney] = useState<Journey>(createBlankJourney)
   const [selectedPhaseId, setSelectedPhaseId] = useState<string | null>(null)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
   const [portalVisible, setPortalVisible] = useState(true)
@@ -31,6 +55,9 @@ export default function App() {
   const [savedJourneysOpen, setSavedJourneysOpen] = useState(false)
   const [warnings, setWarnings] = useState<ValidationWarning[]>([])
   const [showModeHint, setShowModeHint] = useState(true)
+  const [portalLink, setPortalLink] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
   const portal = usePortalState(journey)
 
   const isSingleMode = journey.mode !== 'multi'
@@ -148,7 +175,6 @@ export default function App() {
     if (!selectedPhaseId) return
     const newCard: Card = {
       id: generateId(), type, title: '', description: '',
-      required: false, blocking: false,
       visibility: { visibleTo: ['end-user', 'agent', 'admin'], hiddenFrom: [], readOnly: false },
     }
     setJourney(j => ({
@@ -236,12 +262,25 @@ export default function App() {
     setSelectedCardId(null)
   }
 
-  const handleSave = () => {
-    const stored = localStorage.getItem('saved-journeys')
-    const existing: Journey[] = stored ? JSON.parse(stored) : []
-    const idx = existing.findIndex(j => j.id === journey.id)
-    if (idx >= 0) existing[idx] = journey; else existing.push(journey)
-    localStorage.setItem('saved-journeys', JSON.stringify(existing))
+  const handleSave = async () => {
+    setSaving(true)
+    try {
+      const isNewJourney = isNaN(Number(journey.id))
+      if (isNewJourney) {
+        const created = await api.createJourney(journey)
+        // Replace local state with DB-returned journey (has real DB IDs)
+        setJourney(created)
+        setSelectedPhaseId(created.phases[0]?.id || null)
+      } else {
+        const updated = await api.saveJourney(journey.id, journey)
+        // Refresh with DB state to pick up any new phase/card IDs
+        setJourney(updated)
+      }
+    } catch (err) {
+      console.error('Failed to save:', err)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleExport = () => {
@@ -254,9 +293,28 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     if (warnings.some(w => w.type === 'error')) return
-    setJourney(j => ({ ...j, status: 'published', updatedAt: new Date().toISOString() }))
+    try {
+      // Save first if it's a new journey
+      const isNewJourney = isNaN(Number(journey.id))
+      let journeyId = journey.id
+      if (isNewJourney) {
+        const created = await api.createJourney(journey)
+        journeyId = created.id
+        setJourney(created)
+        setSelectedPhaseId(created.phases[0]?.id || null)
+      } else {
+        // Save current changes before publishing
+        await api.saveJourney(journey.id, journey)
+      }
+      const result = await api.publishJourney(journeyId)
+      setJourney(result)
+      setPortalLink(`${window.location.origin}/admin/portal/${result.id}`)
+      publishToSharedStore(result)
+    } catch (err) {
+      console.error('Failed to publish:', err)
+    }
   }
 
   const handleLoadJourney = (loaded: Journey) => {
@@ -264,6 +322,18 @@ export default function App() {
     setJourney(j)
     setSelectedPhaseId(j.phases[0]?.id || null)
     setSelectedCardId(null)
+    setPortalLink(null)
+    if (j.status === 'published') {
+      setPortalLink(`${window.location.origin}/admin/portal/${j.id}`)
+    }
+  }
+
+  const handleNewJourney = () => {
+    const blank = createBlankJourney()
+    setJourney(blank)
+    setSelectedPhaseId(blank.phases[0]?.id || null)
+    setSelectedCardId(null)
+    setPortalLink(null)
   }
 
   const errorCount = warnings.filter(w => w.type === 'error').length
@@ -331,10 +401,59 @@ export default function App() {
                   <TooltipContent>Toggle preview</TooltipContent>
                 </Tooltip>
 
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={() => navigate('/agent')}
+                    >
+                      <Headset className="w-3.5 h-3.5" />
+                      Agent View
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Open agent sidebar view</TooltipContent>
+                </Tooltip>
+
                 <Button size="xs" onClick={handlePublish} disabled={errorCount > 0}>
                   <Play className="w-3.5 h-3.5" />
                   Publish
                 </Button>
+
+                {portalLink && (
+                  <>
+                    <Separator orientation="vertical" className="h-5 mx-1" />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => {
+                            navigator.clipboard.writeText(portalLink)
+                            setLinkCopied(true)
+                            setTimeout(() => setLinkCopied(false), 2000)
+                          }}
+                        >
+                          {linkCopied ? <CheckIcon className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {linkCopied ? 'Copied!' : 'Portal Link'}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{portalLink}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() => window.open(portalLink, '_blank')}
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Open portal in new tab</TooltipContent>
+                    </Tooltip>
+                  </>
+                )}
               </div>
             </div>
           </header>

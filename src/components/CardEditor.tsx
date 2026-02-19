@@ -1,11 +1,12 @@
-import { X, Trash2, ChevronDown } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { X, Trash2, ChevronDown, Loader2, FileText } from 'lucide-react'
 import type { Card, Phase } from '@/types/journey'
 import { getCardTypeInfo } from '@/data/card-types'
+import { useZendeskForms } from '@/hooks/useZendeskForms'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
@@ -25,86 +26,16 @@ function SelectWrapper({ children, ...props }: React.SelectHTMLAttributes<HTMLSe
   )
 }
 
-const MOCK_DROPDOWNS: Record<string, Array<{ id: string; name: string }>> = {
-  task: [
-    { id: 'tl-1', name: 'New Employee Onboarding' },
-    { id: 'tl-2', name: 'IT Equipment Setup' },
-    { id: 'tl-3', name: 'Document Verification' },
-    { id: 'tl-4', name: 'Training Completion' },
-    { id: 'tl-5', name: 'Compliance Checklist' },
-  ],
-  approval: [
-    { id: 'ap-1', name: 'Manager Approval' },
-    { id: 'ap-2', name: 'Finance Approval' },
-    { id: 'ap-3', name: 'Executive Approval' },
-    { id: 'ap-4', name: 'HR Approval' },
-    { id: 'ap-5', name: 'Legal Approval' },
-  ],
-  'future-tickets': [
-    { id: 'ft-1', name: '7-Day Follow-up' },
-    { id: 'ft-2', name: '30-Day Review' },
-    { id: 'ft-3', name: '90-Day Check-in' },
-  ],
-  information: [
-    { id: 'it-1', name: 'Welcome Message' },
-    { id: 'it-2', name: 'Policy Information' },
-    { id: 'it-3', name: 'Feature Announcement' },
-  ],
-  reminder: [
-    { id: 'rt-1', name: 'Due Date Reminder' },
-    { id: 'rt-2', name: 'Weekly Reminder' },
-    { id: 'rt-3', name: 'Escalation Reminder' },
-  ],
-  calendar: [
-    { id: 'ct-1', name: 'Quick Meeting (15 min)' },
-    { id: 'ct-2', name: 'Standard Meeting (30 min)' },
-    { id: 'ct-3', name: 'Extended Meeting (1 hr)' },
-  ],
-  survey: [
-    { id: 'st-1', name: 'Customer Satisfaction' },
-    { id: 'st-2', name: 'Net Promoter Score' },
-    { id: 'st-3', name: 'Feedback Form' },
-  ],
-  'data-collection': [
-    { id: 'dc-1', name: 'Personal Information' },
-    { id: 'dc-2', name: 'Contact Details' },
-    { id: 'dc-3', name: 'Employment History' },
-  ],
-  'field-rules': [
-    { id: 'fr-1', name: 'Required Fields' },
-    { id: 'fr-2', name: 'Format Validation' },
-    { id: 'fr-3', name: 'Business Rules' },
-  ],
-  broadcast: [
-    { id: 'bt-1', name: 'Email Notification' },
-    { id: 'bt-2', name: 'SMS Alert' },
-    { id: 'bt-3', name: 'Slack Message' },
-  ],
-  'action-flow': [
-    { id: 'af-1', name: 'Update Ticket Status' },
-    { id: 'af-2', name: 'Assign to Group' },
-    { id: 'af-3', name: 'Add Tags' },
-  ],
-  'power-actions': [
-    { id: 'pa-1', name: 'Data Transform' },
-    { id: 'pa-2', name: 'API Integration' },
-    { id: 'pa-3', name: 'Conditional Logic' },
-  ],
-}
-
-const DROPDOWN_LABELS: Record<string, string> = {
-  task: 'Task List',
-  approval: 'Approval Definition',
-  'future-tickets': 'Future Ticket Definition',
-  information: 'Information Template',
-  reminder: 'Reminder Template',
-  calendar: 'Calendar Event Template',
-  survey: 'Survey Template',
-  'data-collection': 'Data Collection Form',
-  'field-rules': 'Field Rule Set',
-  broadcast: 'Broadcast Template',
-  'action-flow': 'Action Flow Definition',
-  'power-actions': 'Power Action Script',
+const FIELD_TYPE_LABELS: Record<string, string> = {
+  text: 'Text',
+  textarea: 'Multi-line Text',
+  tagger: 'Dropdown',
+  date: 'Date',
+  integer: 'Number',
+  decimal: 'Decimal',
+  checkbox: 'Checkbox',
+  regexp: 'Regex',
+  multiselect: 'Multi-select',
 }
 
 interface CardEditorProps {
@@ -117,8 +48,32 @@ interface CardEditorProps {
 
 export function CardEditor({ card, phase, onUpdateCard, onDeleteCard, onClose }: CardEditorProps) {
   const cardType = getCardTypeInfo(card.type)
-  const dropdown = MOCK_DROPDOWNS[card.type]
-  const dropdownLabel = DROPDOWN_LABELS[card.type]
+  const [loadingFields, setLoadingFields] = useState(false)
+  const { forms, loadingForms, fetchForms, fetchFormFields, isZendesk } = useZendeskForms()
+
+  // Fetch forms when component mounts and card type is 'form'
+  useEffect(() => {
+    if (card.type === 'form' && forms.length === 0) {
+      fetchForms()
+    }
+  }, [card.type])
+
+  const handleFormSelect = async (formId: string) => {
+    if (!formId) {
+      onUpdateCard({ formId: undefined, formName: undefined, formFields: undefined })
+      return
+    }
+
+    setLoadingFields(true)
+    try {
+      const { fields, formName } = await fetchFormFields(formId)
+      onUpdateCard({ formId, formName, formFields: fields })
+    } catch (err) {
+      console.error('Failed to fetch form fields:', err)
+    } finally {
+      setLoadingFields(false)
+    }
+  }
 
   return (
     <div className="h-full flex flex-col">
@@ -132,9 +87,6 @@ export function CardEditor({ card, phase, onUpdateCard, onDeleteCard, onClose }:
             {card.type[0].toUpperCase()}
           </div>
           <span className="text-[13px] font-bold tracking-tight truncate">{cardType.label} Card</span>
-          {cardType.badge && (
-            <Badge variant="info" size="xs" className="flex-shrink-0">{cardType.badge}</Badge>
-          )}
         </div>
         <div className="flex items-center gap-0.5 flex-shrink-0">
           <Tooltip>
@@ -180,51 +132,94 @@ export function CardEditor({ card, phase, onUpdateCard, onDeleteCard, onClose }:
             />
           </div>
 
-          {/* Type-specific dropdown */}
-          {dropdown && (
-            <div className="space-y-1.5">
-              <Label>{dropdownLabel}</Label>
-              <SelectWrapper>
-                <option value="">Select {dropdownLabel?.toLowerCase()}...</option>
-                {dropdown.map(item => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
-                ))}
-              </SelectWrapper>
-            </div>
-          )}
-
-          {/* Approval Settings */}
-          {card.type === 'approval' && (
+          {/* Form Card: Zendesk Form Selector */}
+          {card.type === 'form' && (
             <>
               <Separator />
               <div>
-                <h4 className="text-[12px] font-bold mb-3 tracking-tight">Approval Settings</h4>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-[12px] font-bold tracking-tight">Zendesk Form</h4>
+                  {isZendesk && (
+                    <Badge variant="success" size="xs">Live</Badge>
+                  )}
+                </div>
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label>Approval Rule</Label>
-                    <SelectWrapper
-                      value={card.approvalRule || 'single'}
-                      onChange={e => onUpdateCard({ approvalRule: (e.target as HTMLSelectElement).value as Card['approvalRule'] })}
-                    >
-                      <option value="single">Single - One approver</option>
-                      <option value="majority">Majority - More than half</option>
-                      <option value="unanimous">Unanimous - All must approve</option>
-                    </SelectWrapper>
+                    <Label>Select Ticket Form</Label>
+                    {loadingForms ? (
+                      <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-muted/50 border border-border/50">
+                        <Loader2 className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                        <span className="text-[11px] text-muted-foreground">Loading forms...</span>
+                      </div>
+                    ) : (
+                      <SelectWrapper
+                        value={card.formId || ''}
+                        onChange={e => handleFormSelect((e.target as HTMLSelectElement).value)}
+                      >
+                        <option value="">Choose a Zendesk form...</option>
+                        {forms.map(form => (
+                          <option key={form.id} value={form.id}>{form.display_name}</option>
+                        ))}
+                      </SelectWrapper>
+                    )}
+                    <p className="text-[10px] text-muted-foreground">
+                      {isZendesk
+                        ? 'Fetching forms from your Zendesk account'
+                        : 'Using sample forms (connect to Zendesk for real data)'
+                      }
+                    </p>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>Timeout</Label>
-                    <Input
-                      value={card.timeout || ''}
-                      onChange={e => onUpdateCard({ timeout: e.target.value })}
-                      placeholder="e.g., 5 days"
-                    />
-                  </div>
+
+                  {/* Loading state */}
+                  {loadingFields && (
+                    <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-muted/50 border border-border/50">
+                      <Loader2 className="w-3.5 h-3.5 text-muted-foreground animate-spin" />
+                      <span className="text-[11px] text-muted-foreground">Fetching form fields...</span>
+                    </div>
+                  )}
+
+                  {/* Form fields preview */}
+                  {card.formId && card.formFields && !loadingFields && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label className="flex items-center gap-1.5">
+                          <FileText className="w-3 h-3" />
+                          Form Fields
+                        </Label>
+                        <Badge variant="secondary" size="xs">{card.formFields.length} fields</Badge>
+                      </div>
+                      <div className="rounded-lg border border-border overflow-hidden">
+                        {card.formFields.map((field, idx) => (
+                          <div
+                            key={field.id}
+                            className={`flex items-center gap-2.5 px-3 py-2 ${
+                              idx !== card.formFields!.length - 1 ? 'border-b border-border/50' : ''
+                            }`}
+                          >
+                            <div className="flex-1 min-w-0">
+                              <span className="text-[11px] font-semibold block truncate">{field.title}</span>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="text-[9px] text-muted-foreground">{FIELD_TYPE_LABELS[field.type] || field.type}</span>
+                                {field.options && (
+                                  <span className="text-[9px] text-muted-foreground">({field.options.length} options)</span>
+                                )}
+                              </div>
+                            </div>
+                            {field.required && (
+                              <Badge variant="destructive" size="xs" className="flex-shrink-0">Required</Badge>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </>
           )}
 
           {/* Assigned To */}
+          <Separator />
           <div className="space-y-1.5">
             <Label>Assigned To</Label>
             <SelectWrapper
@@ -235,34 +230,6 @@ export function CardEditor({ card, phase, onUpdateCard, onDeleteCard, onClose }:
               <option value="agent">Agent</option>
               <option value="admin">Admin</option>
             </SelectWrapper>
-          </div>
-
-          {/* Behavior */}
-          <Separator />
-          <div>
-            <h4 className="text-[12px] font-bold mb-3 tracking-tight">Behavior</h4>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-[12px] text-foreground">Required</Label>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Must be completed to proceed</p>
-                </div>
-                <Switch
-                  checked={card.required || false}
-                  onCheckedChange={(checked) => onUpdateCard({ required: checked })}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label className="text-[12px] text-foreground">Blocking</Label>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Blocks subsequent cards</p>
-                </div>
-                <Switch
-                  checked={card.blocking || false}
-                  onCheckedChange={(checked) => onUpdateCard({ blocking: checked })}
-                />
-              </div>
-            </div>
           </div>
 
           {/* Visibility */}

@@ -31,71 +31,19 @@ export const PHASE_ICONS: { id: PhaseIcon; name: string }[] = [
 ];
 
 export const CARD_TYPES: CardTypeInfo[] = [
-  { type: 'task', label: 'Task', description: 'Actionable items to complete', bg: '#dbeafe', text: '#1d4ed8' },
-  { type: 'approval', label: 'Approval', description: 'Requires sign-off to proceed', bg: '#f3e8ff', text: '#7c3aed' },
   { type: 'information', label: 'Information', description: 'Display important information', bg: '#e0e7ff', text: '#4338ca' },
-  { type: 'reminder', label: 'Reminder', description: 'Send notifications at set times', bg: '#fef3c7', text: '#b45309' },
-  { type: 'calendar', label: 'Calendar', description: 'Schedule meetings or events', bg: '#fce7f3', text: '#be185d' },
-  { type: 'survey', label: 'Survey', description: 'Collect feedback via surveys', bg: '#ccfbf1', text: '#0f766e' },
-  { type: 'data-collection', label: 'Data Collection', description: 'Gather structured data via forms', bg: '#fed7aa', text: '#c2410c' },
-  { type: 'field-rules', label: 'Field Rules', description: 'Apply validation and business rules', bg: '#e5e7eb', text: '#374151' },
-  { type: 'broadcast', label: 'Broadcast', description: 'Send multi-channel messages', bg: '#dbeafe', text: '#1e40af' },
-  { type: 'action-flow', label: 'Action Flow', description: 'Trigger Zendesk automations', bg: '#cffafe', text: '#0e7490' },
-  { type: 'notify', label: 'Notify', description: 'Send notifications', bg: '#e0e7ff', text: '#4338ca' },
-  { type: 'future-tickets', label: 'Future Tickets', description: 'Create tickets with delay', bg: '#fef3c7', text: '#92400e' },
-  { type: 'power-actions', label: 'Power Actions', description: 'Advanced automation scripts', bg: '#fae8ff', text: '#a21caf' },
+  { type: 'form', label: 'Form', description: 'Collect data using Zendesk ticket forms', bg: '#fed7aa', text: '#c2410c' },
 ];
 
 export const MOCK_DROPDOWNS: Record<string, { id: string; name: string; detail: string }[]> = {
-  task: [
-    { id: 'tl-1', name: 'New Employee Onboarding', detail: '12 tasks' },
-    { id: 'tl-2', name: 'IT Equipment Setup', detail: '8 tasks' },
-    { id: 'tl-3', name: 'Document Verification', detail: '6 tasks' },
-  ],
-  approval: [
-    { id: 'ap-1', name: 'Manager Approval', detail: 'Single approver' },
-    { id: 'ap-2', name: 'Finance Approval', detail: 'Finance team' },
-    { id: 'ap-3', name: 'Executive Approval', detail: 'C-Level' },
-  ],
-  survey: [
-    { id: 'st-1', name: 'Customer Satisfaction', detail: '5 questions' },
-    { id: 'st-2', name: 'Net Promoter Score', detail: '3 questions' },
-  ],
-  calendar: [
-    { id: 'ct-1', name: 'Quick Meeting', detail: '15 min' },
-    { id: 'ct-2', name: 'Standard Meeting', detail: '30 min' },
-  ],
-  'data-collection': [
-    { id: 'dc-1', name: 'Personal Information', detail: '12 fields' },
-    { id: 'dc-2', name: 'Contact Details', detail: '6 fields' },
-  ],
   information: [
     { id: 'it-1', name: 'Welcome Message', detail: 'Onboarding' },
     { id: 'it-2', name: 'Policy Information', detail: 'Compliance' },
   ],
-  reminder: [
-    { id: 'rt-1', name: 'Due Date Reminder', detail: '1 day before' },
-    { id: 'rt-2', name: 'Weekly Reminder', detail: 'Every week' },
-  ],
-  'field-rules': [
-    { id: 'fr-1', name: 'Required Fields', detail: '10 rules' },
-  ],
-  broadcast: [
-    { id: 'bt-1', name: 'Email Notification', detail: 'Email' },
-    { id: 'bt-2', name: 'Multi-Channel', detail: 'Email, SMS, Slack' },
-  ],
-  'action-flow': [
-    { id: 'af-1', name: 'Update Ticket Status', detail: '3 actions' },
-  ],
-  notify: [
-    { id: 'nt-1', name: 'Task Assigned', detail: 'Assignment' },
-  ],
-  'future-tickets': [
-    { id: 'ft-1', name: '7-Day Follow-up', detail: '7 days' },
-    { id: 'ft-2', name: '30-Day Review', detail: '30 days' },
-  ],
-  'power-actions': [
-    { id: 'pa-1', name: 'Data Transform', detail: 'Medium' },
+  form: [
+    { id: 'dc-1', name: 'General Inquiry', detail: '4 fields' },
+    { id: 'dc-2', name: 'Employee Onboarding', detail: '5 fields' },
+    { id: 'dc-3', name: 'IT Support Request', detail: '4 fields' },
   ],
 };
 
